@@ -1,0 +1,613 @@
+const STORAGE_KEY = 'pizzarcade_awards_2026_revealed_v1';
+const DATA_URL = './data/winners.json';
+
+const ICONS = {
+  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a1 1 0 0 0-1 1v1a3 3 0 0 0 3 3h1M17 6h3a1 1 0 0 1 1 1v1a3 3 0 0 1-3 3h-1"/>',
+  clapperboard: '<path d="M4 11h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9z"/><path d="M4 11V7a1 1 0 0 1 1-1l14-3 1 4-16 4z"/><path d="M9 5.9l2.5 3.6M14 4.8l2.5 3.6"/>',
+  book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+  palette: '<path d="M12 2a10 10 0 0 0 0 20c1.6 0 2.5-1.1 2.5-2.3 0-.6-.2-1.1-.5-1.5-.3-.4-.5-.9-.5-1.5 0-1.2 1-2.2 2.2-2.2H18a4 4 0 0 0 4-4c0-4.7-4.5-8.5-10-8.5z"/><circle cx="7.5" cy="10.5" r="1.2"/><circle cx="10.5" cy="7.5" r="1.2"/><circle cx="15" cy="8" r="1.2"/>',
+  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  headphones: '<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>',
+  masks: '<path d="M2 5c0 7 4 12 8 12s8-5 8-12c-3 1-5 1-8 0-3 1-5 1-8 0z"/><path d="M6.5 9.5h.01M13.5 9.5h.01M7.5 13c1.5 1.2 3.5 1.2 5 0"/>',
+  sparkles: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z"/>',
+  sword: '<path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/>',
+  compass: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  fist: '<path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
+  gamepad: '<line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="13" r="1"/><circle cx="18" cy="11" r="1"/><rect x="2" y="6" width="20" height="12" rx="4"/>',
+  chess: '<path d="M12 2l2 4h-4l2-4z"/><path d="M9 6h6l-1 4h-4L9 6z"/><path d="M8 10h8l1.5 7h-11L8 10z"/><rect x="5" y="17" width="14" height="4" rx="1"/>',
+  flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
+  users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  infinity: '<path d="M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.74-8z"/>',
+  film: '<rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/>',
+  telescope: '<path d="M10.065 12.493l-6.18 1.318a.934.934 0 0 1-1.108-.702l-.537-2.15a1.07 1.07 0 0 1 .691-1.265l13.504-4.44"/><path d="M13.56 11.747l4.332-.924"/><path d="M16 21l-3.105-6.21"/><path d="M16.485 5.94a2 2 0 0 1 1.455-2.425l1.09-.272a1 1 0 0 1 1.212.727l1.515 6.06a1 1 0 0 1-.727 1.213l-1.09.272a2 2 0 0 1-2.425-1.455z"/><path d="M9 21l3-6"/>'
+};
+
+const state = {
+  categories: [],
+  revealedIds: loadRevealedSet(),
+  activeCategoryId: null,
+  lastFocusedElement: null,
+  restoreFocusOnClose: false,
+  pendingModalTimer: null,
+  confettiFrame: null
+};
+
+const dom = {
+  cardsGrid: document.getElementById('cardsGrid'),
+  loadError: document.getElementById('loadError'),
+  revealCountText: document.getElementById('revealCountText'),
+  revealAllBtn: document.getElementById('revealAllBtn'),
+  resetAllBtn: document.getElementById('resetAllBtn'),
+  demoPill: document.getElementById('demoPill'),
+  announcementNote: document.getElementById('announcementNote'),
+  articleLink: document.getElementById('articleLink'),
+  modal: document.getElementById('winnerModal'),
+  modalCloseBtn: document.getElementById('modalCloseBtn'),
+  modalBackBtn: document.getElementById('modalBackBtn'),
+  modalCatPill: document.getElementById('modalCatPill'),
+  modalCatIt: document.getElementById('modalCatIt'),
+  modalCatEn: document.getElementById('modalCatEn'),
+  modalWinnerTitle: document.getElementById('modalWinnerTitle'),
+  modalMedia: document.getElementById('modalMedia'),
+  modalVotesValue: document.getElementById('modalVotesValue'),
+  modalVotesLabel: document.getElementById('modalVotesLabel'),
+  modalVoteShareWrap: document.getElementById('modalVoteShareWrap'),
+  modalVotePercent: document.getElementById('modalVotePercent'),
+  modalVoteBar: document.getElementById('modalVoteBar'),
+  modalNomineesWrap: document.getElementById('modalNomineesWrap'),
+  modalNomineesList: document.getElementById('modalNomineesList'),
+  confettiCanvas: document.getElementById('confettiCanvas')
+};
+
+function loadRevealedSet() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function saveRevealedSet() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...state.revealedIds]));
+  } catch {
+    // Ignore storage errors in restricted browsing contexts
+  }
+}
+
+function prefersReducedMotion() {
+  return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function createIconSvg(iconName, size = 20) {
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = ICONS[iconName] || ICONS.trophy;
+  return svg;
+}
+
+function getInitials(title) {
+  if (!title) return 'PA';
+  const words = title
+    .replace(/[^a-zA-Z0-9\s]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length === 1) return words[0].slice(0, 3).toUpperCase();
+  return words
+    .slice(0, 3)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase();
+}
+
+function formatVotesText(votes) {
+  if (typeof votes !== 'number' || Number.isNaN(votes)) return '— VOTI';
+  return votes === 1 ? '1 VOTO' : `${votes} VOTI`;
+}
+
+function updateProgressUI() {
+  const total = state.categories.length;
+  const revealed = state.categories.filter((c) => state.revealedIds.has(c.id)).length;
+  dom.revealCountText.textContent = `${revealed} / ${total} SVELATE`;
+}
+
+function buildCardBackMedia(container, category) {
+  const bg = document.createElement('div');
+  bg.className = 'award-card__bg';
+
+  const makeFallback = () => {
+    const fb = document.createElement('div');
+    fb.className = 'award-card__bg-fallback';
+    const mono = document.createElement('span');
+    mono.className = 'award-card__bg-monogram';
+    mono.textContent = getInitials(category.winner);
+    fb.appendChild(mono);
+    return fb;
+  };
+
+  if (category.image && category.image.trim()) {
+    const img = document.createElement('img');
+    img.className = 'award-card__bg-img';
+    img.src = category.image.trim();
+    img.alt = category.winner || category.categoryIt;
+    img.loading = 'lazy';
+    img.addEventListener('error', () => {
+      img.replaceWith(makeFallback());
+    });
+    bg.appendChild(img);
+  } else {
+    bg.appendChild(makeFallback());
+  }
+
+  container.appendChild(bg);
+}
+
+function updateCardAriaLabel(btn, category, revealed) {
+  btn.setAttribute(
+    'aria-label',
+    revealed
+      ? `${category.categoryIt}: vincitore ${category.winner || 'da annunciare'}. Clicca per aprire a schermo intero.`
+      : `${category.categoryIt} (${category.categoryEn}). Clicca per girare la card e svelare il vincitore.`
+  );
+}
+
+function createCategoryCard(category) {
+  const slot = document.createElement('div');
+  slot.className = 'card-slot';
+  slot.setAttribute('role', 'listitem');
+
+  const isRevealed = state.revealedIds.has(category.id);
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'award-card';
+  if (category.featured) btn.classList.add('award-card--featured');
+  if (isRevealed) btn.classList.add('is-flipped');
+  btn.dataset.categoryId = category.id;
+
+  updateCardAriaLabel(btn, category, isRevealed);
+
+  const inner = document.createElement('div');
+  inner.className = 'award-card__inner';
+
+  // FRONT FACE (Covered)
+  const front = document.createElement('div');
+  front.className = 'award-card__face award-card__face--front';
+
+  const frontTop = document.createElement('div');
+  frontTop.className = 'award-card__top';
+
+  const num = document.createElement('span');
+  num.className = 'award-card__num';
+  num.textContent = `CAT. ${category.number}`;
+
+  const iconBox = document.createElement('span');
+  iconBox.className = 'award-card__icon';
+  iconBox.appendChild(createIconSvg(category.icon, 19));
+
+  frontTop.append(num, iconBox);
+
+  const frontCenter = document.createElement('div');
+  frontCenter.className = 'award-card__center';
+
+  if (category.featured) {
+    const gotyTag = document.createElement('span');
+    gotyTag.className = 'award-card__goty-tag';
+    gotyTag.textContent = 'PREMIO PRINCIPALE';
+    frontCenter.appendChild(gotyTag);
+  }
+
+  const titleIt = document.createElement('h3');
+  titleIt.className = 'award-card__title-it';
+  titleIt.textContent = category.categoryIt;
+
+  const titleEn = document.createElement('p');
+  titleEn.className = 'award-card__title-en';
+  titleEn.textContent = category.categoryEn;
+
+  frontCenter.append(titleIt, titleEn);
+
+  const frontBottom = document.createElement('div');
+  frontBottom.className = 'award-card__bottom';
+
+  const ctaLabel = document.createElement('span');
+  ctaLabel.textContent = 'Svela vincitore';
+
+  const ctaArrow = document.createElement('span');
+  ctaArrow.className = 'award-card__cta-arrow';
+  ctaArrow.setAttribute('aria-hidden', 'true');
+  ctaArrow.textContent = '→';
+
+  frontBottom.append(ctaLabel, ctaArrow);
+  front.append(frontTop, frontCenter, frontBottom);
+
+  // BACK FACE (Revealed Winner)
+  const back = document.createElement('div');
+  back.className = 'award-card__face award-card__face--back';
+
+  buildCardBackMedia(back, category);
+
+  const scrim = document.createElement('div');
+  scrim.className = 'award-card__scrim';
+
+  const backTop = document.createElement('div');
+  backTop.className = 'award-card__back-top';
+
+  const backCat = document.createElement('span');
+  backCat.className = 'award-card__back-cat';
+  backCat.textContent = `${category.number} • ${category.categoryIt}`;
+
+  const expandBadge = document.createElement('span');
+  expandBadge.className = 'award-card__expand';
+  expandBadge.setAttribute('aria-hidden', 'true');
+  expandBadge.innerHTML =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+
+  backTop.append(backCat, expandBadge);
+
+  const backBottom = document.createElement('div');
+  backBottom.className = 'award-card__back-bottom';
+
+  const winnerLabel = document.createElement('span');
+  winnerLabel.className = 'award-card__winner-label';
+  winnerLabel.textContent = '★ VINCITORE';
+
+  const winnerName = document.createElement('p');
+  winnerName.className = 'award-card__winner-name';
+  winnerName.textContent = category.winner || 'Da annunciare';
+
+  const votesPill = document.createElement('span');
+  votesPill.className = 'award-card__votes-pill';
+  votesPill.textContent = formatVotesText(category.votes);
+
+  backBottom.append(winnerLabel, winnerName, votesPill);
+  back.append(scrim, backTop, backBottom);
+
+  inner.append(front, back);
+  btn.appendChild(inner);
+
+  btn.addEventListener('click', (event) => handleCardClick(category, btn, event.detail === 0));
+
+  slot.appendChild(btn);
+  return slot;
+}
+
+function handleCardClick(category, cardButton, isKeyboard) {
+  if (state.pendingModalTimer) {
+    clearTimeout(state.pendingModalTimer);
+    state.pendingModalTimer = null;
+  }
+
+  const wasAlreadyRevealed = state.revealedIds.has(category.id);
+
+  if (!wasAlreadyRevealed) {
+    state.revealedIds.add(category.id);
+    saveRevealedSet();
+    cardButton.classList.add('is-flipped');
+    updateCardAriaLabel(cardButton, category, true);
+    updateProgressUI();
+
+    const delay = prefersReducedMotion() ? 0 : 380;
+    state.pendingModalTimer = window.setTimeout(() => {
+      state.pendingModalTimer = null;
+      openWinnerModal(category, cardButton, true, isKeyboard);
+    }, delay);
+  } else {
+    openWinnerModal(category, cardButton, false, isKeyboard);
+  }
+}
+
+function renderModalMedia(category) {
+  dom.modalMedia.innerHTML = '';
+
+  const inner = document.createElement('div');
+  inner.className = 'winner-modal__media-inner';
+
+  const buildPosterFallback = () => {
+    const poster = document.createElement('div');
+    poster.className = 'winner-poster-fallback';
+
+    const crest = document.createElement('div');
+    crest.className = 'winner-poster-fallback__crest';
+    crest.appendChild(createIconSvg(category.icon || 'trophy', 62));
+
+    const title = document.createElement('div');
+    title.className = 'winner-poster-fallback__title';
+    title.textContent = category.winner || 'In attesa di verdetto';
+
+    const note = document.createElement('div');
+    note.className = 'winner-poster-fallback__note';
+    note.textContent = `${category.categoryEn} • 2026`;
+
+    poster.append(crest, title, note);
+    return poster;
+  };
+
+  if (category.image && category.image.trim()) {
+    const img = document.createElement('img');
+    img.className = 'winner-modal__img';
+    img.src = category.image.trim();
+    img.alt = category.winner || category.categoryIt;
+    img.addEventListener('error', () => {
+      img.replaceWith(buildPosterFallback());
+    });
+    inner.appendChild(img);
+  } else {
+    inner.appendChild(buildPosterFallback());
+  }
+
+  dom.modalMedia.appendChild(inner);
+}
+
+function openWinnerModal(category, triggerEl, withCelebration, restoreFocus = false) {
+  state.activeCategoryId = category.id;
+  state.lastFocusedElement = triggerEl || document.activeElement;
+  state.restoreFocusOnClose = restoreFocus;
+
+  const totalCount = state.categories.length;
+  dom.modalCatPill.textContent = `CAT. ${category.number} / ${String(totalCount).padStart(2, '0')}`;
+  dom.modalCatIt.textContent = category.categoryIt;
+  dom.modalCatEn.textContent = category.categoryEn;
+  dom.modalWinnerTitle.textContent = category.winner || 'Da annunciare';
+
+  renderModalMedia(category);
+
+  // Vote counter & percentage share
+  const hasVotes = typeof category.votes === 'number' && !Number.isNaN(category.votes);
+  dom.modalVotesValue.textContent = hasVotes ? String(category.votes) : '—';
+  dom.modalVotesLabel.textContent = category.votes === 1 ? 'VOTO RICEVUTO' : 'VOTI RICEVUTI';
+
+  if (hasVotes && typeof category.totalVotes === 'number' && category.totalVotes > 0) {
+    const pct = Math.min(100, Math.max(0, (category.votes / category.totalVotes) * 100));
+    const rounded = Math.round(pct * 10) / 10;
+    dom.modalVoteShareWrap.hidden = false;
+    dom.modalVotePercent.textContent = `${rounded}% (${category.votes}/${category.totalVotes})`;
+    dom.modalVoteBar.style.width = '0%';
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        dom.modalVoteBar.style.width = `${pct}%`;
+      });
+    });
+  } else {
+    dom.modalVoteShareWrap.hidden = true;
+  }
+
+  // Nominees list
+  dom.modalNomineesList.innerHTML = '';
+  if (Array.isArray(category.nominees) && category.nominees.length > 0) {
+    dom.modalNomineesWrap.hidden = false;
+    category.nominees.forEach((nominee) => {
+      const li = document.createElement('li');
+      li.className = 'nominees-list__item';
+      const isWinner =
+        category.winner &&
+        nominee.trim().toLowerCase() === category.winner.trim().toLowerCase();
+      if (isWinner) {
+        li.classList.add('nominees-list__item--winner');
+        li.textContent = `★ ${nominee}`;
+      } else {
+        li.textContent = nominee;
+      }
+      dom.modalNomineesList.appendChild(li);
+    });
+  } else {
+    dom.modalNomineesWrap.hidden = true;
+  }
+
+  dom.modal.hidden = false;
+  document.body.classList.add('modal-open');
+
+  requestAnimationFrame(() => {
+    dom.modal.classList.add('is-open');
+    dom.modalCloseBtn.focus({ preventScroll: true });
+  });
+
+  if (withCelebration && !prefersReducedMotion()) {
+    launchConfettiBurst();
+  } else {
+    stopConfetti();
+  }
+}
+
+function closeWinnerModal() {
+  if (dom.modal.hidden) return;
+
+  dom.modal.classList.remove('is-open');
+  document.body.classList.remove('modal-open');
+  stopConfetti();
+
+  const finalizeClose = () => {
+    dom.modal.hidden = true;
+    state.activeCategoryId = null;
+    if (
+      state.restoreFocusOnClose &&
+      state.lastFocusedElement &&
+      typeof state.lastFocusedElement.focus === 'function'
+    ) {
+      state.lastFocusedElement.focus({ preventScroll: true });
+    } else if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    state.restoreFocusOnClose = false;
+  };
+
+  if (prefersReducedMotion()) {
+    finalizeClose();
+  } else {
+    window.setTimeout(finalizeClose, 220);
+  }
+}
+
+function stopConfetti() {
+  if (state.confettiFrame) {
+    cancelAnimationFrame(state.confettiFrame);
+    state.confettiFrame = null;
+  }
+  const ctx = dom.confettiCanvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, dom.confettiCanvas.width, dom.confettiCanvas.height);
+  }
+}
+
+function launchConfettiBurst() {
+  stopConfetti();
+  const canvas = dom.confettiCanvas;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const colors = ['#FFD670', '#E5B85C', '#FF5B3D', '#35E6C9', '#FFFFFF'];
+  const particles = Array.from({ length: 72 }, (_, idx) => {
+    const fromLeft = idx % 2 === 0;
+    const originX = fromLeft ? width * 0.14 : width * 0.86;
+    const angle = fromLeft
+      ? -Math.PI / 3 + (Math.random() - 0.5) * 0.65
+      : -Math.PI * (2 / 3) + (Math.random() - 0.5) * 0.65;
+    const speed = 7 + Math.random() * 11;
+    return {
+      x: originX + (Math.random() - 0.5) * 40,
+      y: height * 0.72,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      size: 5 + Math.random() * 6,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      rotation: Math.random() * Math.PI * 2,
+      spin: (Math.random() - 0.5) * 0.22,
+      alpha: 1
+    };
+  });
+
+  const tick = () => {
+    ctx.clearRect(0, 0, width, height);
+    let alive = false;
+
+    for (const p of particles) {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.24;
+      p.vx *= 0.99;
+      p.rotation += p.spin;
+      p.alpha -= 0.0085;
+
+      if (p.alpha > 0.02 && p.y < height + 40) {
+        alive = true;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rotation);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+        ctx.restore();
+      }
+    }
+
+    if (alive) {
+      state.confettiFrame = requestAnimationFrame(tick);
+    } else {
+      stopConfetti();
+    }
+  };
+
+  state.confettiFrame = requestAnimationFrame(tick);
+}
+
+function revealAllCards() {
+  state.categories.forEach((cat) => state.revealedIds.add(cat.id));
+  saveRevealedSet();
+  dom.cardsGrid.querySelectorAll('.award-card').forEach((cardEl) => {
+    cardEl.classList.add('is-flipped');
+    const cat = state.categories.find((c) => c.id === cardEl.dataset.categoryId);
+    if (cat) updateCardAriaLabel(cardEl, cat, true);
+  });
+  updateProgressUI();
+}
+
+function resetAllCards() {
+  if (state.pendingModalTimer) {
+    clearTimeout(state.pendingModalTimer);
+    state.pendingModalTimer = null;
+  }
+  closeWinnerModal();
+  state.revealedIds.clear();
+  saveRevealedSet();
+  dom.cardsGrid.querySelectorAll('.award-card').forEach((cardEl) => {
+    cardEl.classList.remove('is-flipped');
+    const cat = state.categories.find((c) => c.id === cardEl.dataset.categoryId);
+    if (cat) updateCardAriaLabel(cardEl, cat, false);
+  });
+  updateProgressUI();
+}
+
+function bindEvents() {
+  dom.modalCloseBtn.addEventListener('click', closeWinnerModal);
+  dom.modalBackBtn.addEventListener('click', closeWinnerModal);
+
+  dom.modal.addEventListener('click', (event) => {
+    if (event.target instanceof HTMLElement && event.target.dataset.closeModal === 'true') {
+      closeWinnerModal();
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !dom.modal.hidden) {
+      closeWinnerModal();
+    }
+  });
+
+  dom.revealAllBtn.addEventListener('click', revealAllCards);
+  dom.resetAllBtn.addEventListener('click', resetAllCards);
+}
+
+async function init() {
+  bindEvents();
+
+  try {
+    const response = await fetch(DATA_URL, { cache: 'no-store' });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const payload = await response.json();
+
+    state.categories = Array.isArray(payload.categories) ? payload.categories : [];
+    dom.demoPill.hidden = !payload.isDemo;
+
+    if (payload.event?.announcementNote) {
+      dom.announcementNote.textContent = payload.event.announcementNote;
+    }
+    if (payload.event?.articleUrl) {
+      dom.articleLink.href = payload.event.articleUrl;
+    }
+
+    const fragment = document.createDocumentFragment();
+    state.categories.forEach((category) => {
+      fragment.appendChild(createCategoryCard(category));
+    });
+    dom.cardsGrid.innerHTML = '';
+    dom.cardsGrid.appendChild(fragment);
+
+    updateProgressUI();
+  } catch (err) {
+    console.error('Errore nel caricamento di winners.json:', err);
+    dom.loadError.hidden = false;
+  }
+}
+
+init();
