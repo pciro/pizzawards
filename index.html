@@ -85,7 +85,41 @@
         <span class="brand-event-tag">AWARDS 2026</span>
       </div>
 
-      <nav class="header-actions" aria-label="Azioni e stato reveal">
+      <nav class="header-actions" aria-label="Azioni e controlli show">
+        <button
+          type="button"
+          class="btn btn--show"
+          id="showToggleBtn"
+          aria-pressed="false"
+          title="Avvia o metti in pausa la base musicale dello show"
+        >
+          <span class="eq-bars" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </span>
+          <span class="show-btn__icon" aria-hidden="true">&#9654;</span>
+          <span class="show-btn__label">Avvia Show</span>
+        </button>
+
+        <button
+          type="button"
+          class="btn btn--ghost btn--icon"
+          id="muteToggleBtn"
+          aria-pressed="false"
+          aria-label="Disattiva audio"
+          title="Attiva / Disattiva audio"
+        >
+          <svg class="icon-sound-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <svg class="icon-sound-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
+        </button>
+
         <div class="reveal-progress" aria-live="polite">
           <span class="reveal-progress__dot" aria-hidden="true"></span>
           <span id="revealCountText">0 / 19 SVELATE</span>
@@ -137,9 +171,13 @@
           </p>
 
           <div class="hero__cta-row">
-            <a href="#categorie" class="btn btn--gold">
+            <button type="button" class="btn btn--gold" id="heroShowBtn">
+              <span aria-hidden="true">&#9654;</span>
+              <span class="hero-show-btn__label">Avvia lo Show</span>
+            </button>
+            <a href="#categorie" class="btn btn--ghost">
               Vai alle 19 categorie
-              <span aria-hidden="true">↓</span>
+              <span aria-hidden="true">&darr;</span>
             </a>
             <span class="hero__meta-note" id="announcementNote">
               Risultati scelti dalla community • Live da Ciro
@@ -298,6 +336,10 @@
           <div class="winner-modal__footer-actions">
             <button type="button" class="btn btn--gold" id="modalBackBtn">
               &larr; Torna alle categorie
+            </button>
+            <button type="button" class="btn btn--ghost" id="modalReplayAudioBtn">
+              <span aria-hidden="true">&#9834;</span>
+              Riascolta tema
             </button>
             <span class="winner-modal__esc-hint">Premi <kbd>ESC</kbd> per chiudere</span>
           </div>

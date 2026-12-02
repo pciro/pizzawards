@@ -7,7 +7,10 @@ Pagina statica interattiva in stile **The Game Awards** per svelare dal vivo (e 
 - **Griglia a quadratini delle 19 categorie** estratte dal form ufficiale del contest.
 - **Flip 3D + Reveal Fullscreen**: cliccando una categoria coperta, la card si gira in 3D e apre l'overlay a schermo intero con **nome del vincitore**, **immagine del gioco**, **numero di voti** (e percentuale se presente `totalVotes`) e lista dei candidati in nomination.
 - **Stato persistente**: chiudendo il fullscreen la card rimane girata mostrando il vincitore; cliccandola di nuovo riapre il fullscreen.
-- **Controlli live**: pulsanti `Svela tutte` e `Reset` nell'header (stato salvato in `localStorage`).
+- **Audio & Show Live (Web Audio API, 100% DMCA-safe)**:
+  - **Avvia lo Show**: attiva la base musicale continua in stile The Game Awards con ducking automatico quando si apre un vincitore.
+  - **Temi per categoria**: ogni categoria ha un proprio suono/fanfara dedicata all'apertura (con opzione `Riascolta tema` e possibilità di personalizzare un file `.mp3` tramite `"audio"` in `data/winners.json`).
+- **Controlli live**: pulsanti `Avvia Show`, `Audio / Mute`, `Svela tutte` e `Reset` nell'header (stato salvato in `localStorage`).
 
 ---
 
@@ -21,6 +24,7 @@ Apri il file `data/winners.json`:
    - `"votes"`: numero di voti ricevuti
    - `"totalVotes"`: totale voti nella categoria (opzionale: se lo imposti a `0` o lo rimuovi, verrà mostrato solo il numero di voti senza percentuale)
    - `"image"`: URL diretto all'immagine/cover del gioco **oppure** percorso locale dopo aver salvato l'immagine in `assets/games/` (es. `"./assets/games/01-goty.jpg"`). Se lasciato vuoto `""`, viene generato automaticamente un badge grafico in stile TGA.
+   - `"audio"` *(opzionale)*: percorso locale (es. `"./assets/audio/goty.mp3"`) o URL di una traccia personalizzata; se lasciato vuoto `""`, usa il tema musicale generato automaticamente per quella categoria.
 
 ---
 

@@ -1,5 +1,8 @@
+import { ShowAudioEngine } from './audio.js';
+
 const STORAGE_KEY = 'pizzarcade_awards_2026_revealed_v1';
 const DATA_URL = './data/winners.json';
+const audioEngine = new ShowAudioEngine();
 
 const ICONS = {
   trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a1 1 0 0 0-1 1v1a3 3 0 0 0 3 3h1M17 6h3a1 1 0 0 1 1 1v1a3 3 0 0 1-3 3h-1"/>',
@@ -35,8 +38,12 @@ const state = {
 
 const dom = {
   cardsGrid: document.getElementById('cardsGrid'),
+  categoriesSection: document.getElementById('categorie'),
   loadError: document.getElementById('loadError'),
   revealCountText: document.getElementById('revealCountText'),
+  showToggleBtn: document.getElementById('showToggleBtn'),
+  heroShowBtn: document.getElementById('heroShowBtn'),
+  muteToggleBtn: document.getElementById('muteToggleBtn'),
   revealAllBtn: document.getElementById('revealAllBtn'),
   resetAllBtn: document.getElementById('resetAllBtn'),
   demoPill: document.getElementById('demoPill'),
@@ -45,6 +52,7 @@ const dom = {
   modal: document.getElementById('winnerModal'),
   modalCloseBtn: document.getElementById('modalCloseBtn'),
   modalBackBtn: document.getElementById('modalBackBtn'),
+  modalReplayAudioBtn: document.getElementById('modalReplayAudioBtn'),
   modalCatPill: document.getElementById('modalCatPill'),
   modalCatIt: document.getElementById('modalCatIt'),
   modalCatEn: document.getElementById('modalCatEn'),
@@ -300,6 +308,7 @@ function handleCardClick(category, cardButton, isKeyboard) {
     cardButton.classList.add('is-flipped');
     updateCardAriaLabel(cardButton, category, true);
     updateProgressUI();
+    audioEngine.playFlip();
 
     const delay = prefersReducedMotion() ? 0 : 380;
     state.pendingModalTimer = window.setTimeout(() => {
@@ -421,6 +430,8 @@ function openWinnerModal(category, triggerEl, withCelebration, restoreFocus = fa
   } else {
     stopConfetti();
   }
+
+  audioEngine.playCategoryWinner(category);
 }
 
 function closeWinnerModal() {
@@ -429,6 +440,7 @@ function closeWinnerModal() {
   dom.modal.classList.remove('is-open');
   document.body.classList.remove('modal-open');
   stopConfetti();
+  audioEngine.stopWinnerAudio();
 
   const finalizeClose = () => {
     dom.modal.hidden = true;
@@ -558,9 +570,70 @@ function resetAllCards() {
   updateProgressUI();
 }
 
+function updateShowUI() {
+  const running = audioEngine.isShowRunning;
+  const muted = audioEngine.isMuted;
+
+  dom.showToggleBtn.classList.toggle('is-live', running);
+  dom.showToggleBtn.setAttribute('aria-pressed', String(running));
+  const showLabel = dom.showToggleBtn.querySelector('.show-btn__label');
+  if (showLabel) {
+    showLabel.textContent = running ? 'Show Live' : 'Avvia Show';
+  }
+
+  if (dom.heroShowBtn) {
+    const heroLabel = dom.heroShowBtn.querySelector('.hero-show-btn__label');
+    const heroIcon = dom.heroShowBtn.querySelector('span[aria-hidden="true"]');
+    if (heroLabel) heroLabel.textContent = running ? 'Show in corso (Pausa)' : 'Avvia lo Show';
+    if (heroIcon) heroIcon.innerHTML = running ? '&#10074;&#10074;' : '&#9654;';
+  }
+
+  dom.muteToggleBtn.classList.toggle('is-muted', muted);
+  dom.muteToggleBtn.setAttribute('aria-pressed', String(muted));
+  dom.muteToggleBtn.setAttribute('aria-label', muted ? 'Attiva audio' : 'Disattiva audio');
+}
+
 function bindEvents() {
   dom.modalCloseBtn.addEventListener('click', closeWinnerModal);
   dom.modalBackBtn.addEventListener('click', closeWinnerModal);
+
+  dom.modalReplayAudioBtn.addEventListener('click', () => {
+    const active = state.categories.find((c) => c.id === state.activeCategoryId);
+    if (active) {
+      if (audioEngine.isMuted) {
+        audioEngine.setMuted(false);
+        updateShowUI();
+      }
+      audioEngine.playCategoryWinner(active);
+    }
+  });
+
+  dom.showToggleBtn.addEventListener('click', () => {
+    if (audioEngine.isMuted && !audioEngine.isShowRunning) {
+      audioEngine.setMuted(false);
+    }
+    audioEngine.toggleShow();
+    updateShowUI();
+  });
+
+  if (dom.heroShowBtn) {
+    dom.heroShowBtn.addEventListener('click', () => {
+      if (audioEngine.isMuted && !audioEngine.isShowRunning) {
+        audioEngine.setMuted(false);
+      }
+      const wasRunning = audioEngine.isShowRunning;
+      audioEngine.toggleShow();
+      updateShowUI();
+      if (!wasRunning && dom.categoriesSection) {
+        dom.categoriesSection.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      }
+    });
+  }
+
+  dom.muteToggleBtn.addEventListener('click', () => {
+    audioEngine.toggleMute();
+    updateShowUI();
+  });
 
   dom.modal.addEventListener('click', (event) => {
     if (event.target instanceof HTMLElement && event.target.dataset.closeModal === 'true') {
@@ -580,6 +653,7 @@ function bindEvents() {
 
 async function init() {
   bindEvents();
+  updateShowUI();
 
   try {
     const response = await fetch(DATA_URL, { cache: 'no-store' });
