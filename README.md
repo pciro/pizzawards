@@ -19,7 +19,8 @@ Pagina statica interattiva in stile **The Game Awards** per svelare dal vivo (e 
 Apri il file `data/winners.json`:
 
 1. Imposta `"isDemo": false` in cima al file (così scompare il badge `MODALITÀ ANTEPRIMA`).
-2. Per ciascuna delle 19 categorie aggiorna:
+2. *(Opzionale)* Puoi impostare `"showAudio"` dentro `"event"` (es. `"./assets/audio/tga-theme.mp3"`) per sostituire la base musicale dello show con un tuo MP3 personalizzato.
+3. Per ciascuna delle 19 categorie aggiorna:
    - `"winner"`: nome esatto del gioco vincitore
    - `"votes"`: numero di voti ricevuti
    - `"totalVotes"`: totale voti nella categoria (opzionale: se lo imposti a `0` o lo rimuovi, verrà mostrato solo il numero di voti senza percentuale)

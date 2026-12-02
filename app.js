@@ -669,6 +669,7 @@ async function init() {
     if (payload.event?.articleUrl) {
       dom.articleLink.href = payload.event.articleUrl;
     }
+    audioEngine.setShowAudioUrl(payload.event?.showAudio || '');
 
     const fragment = document.createDocumentFragment();
     state.categories.forEach((category) => {
