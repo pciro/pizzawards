@@ -307,7 +307,7 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M12 2L14.9 8.6L22 9.3L16.6 14L18.2 21L12 17.3L5.8 21L7.4 14L2 9.3L9.1 8.6L12 2Z" />
             </svg>
-            <span>VINCITORE UFFICIALE</span>
+            <span id="modalRibbonText">VINCITORE UFFICIALE</span>
           </div>
 
           <h2 class="winner-modal__title" id="modalWinnerTitle">Grand Theft Auto VI</h2>
@@ -329,13 +329,16 @@
           </div>
 
           <div class="winner-modal__nominees" id="modalNomineesWrap">
-            <span class="winner-modal__nominees-label">In nomination:</span>
+            <span class="winner-modal__nominees-label" id="modalNomineesLabel">In nomination:</span>
             <ul class="nominees-list" id="modalNomineesList"></ul>
           </div>
 
           <div class="winner-modal__footer-actions">
             <button type="button" class="btn btn--gold" id="modalBackBtn">
               &larr; Torna alle categorie
+            </button>
+            <button type="button" class="btn btn--gold" id="modalSkipSuspenseBtn" hidden>
+              Svela ora &rarr;
             </button>
             <button type="button" class="btn btn--ghost" id="modalReplayAudioBtn">
               <span aria-hidden="true">&#9834;</span>

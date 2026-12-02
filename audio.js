@@ -64,6 +64,8 @@ export class ShowAudioEngine {
     this.showAudioUrl = '';
     this.activeShowAudio = null;
     this.activeCustomAudio = null;
+    this.suspenseBus = null;
+    this.suspenseOscs = [];
     this.unduckTimer = null;
   }
 
@@ -384,7 +386,92 @@ export class ShowAudioEngine {
     this.playPluckBell('D6', now + 0.02, 0.18, 0.13, 0, this.sfxBus);
   }
 
+  stopSuspense() {
+    if (this.suspenseBus && this.ctx) {
+      const now = this.ctx.currentTime;
+      this.suspenseBus.gain.cancelScheduledValues(now);
+      this.suspenseBus.gain.setTargetAtTime(0.0001, now, 0.03);
+    }
+    this.suspenseOscs.forEach((node) => {
+      try {
+        node.stop(this.ctx ? this.ctx.currentTime + 0.08 : 0);
+      } catch {
+        // already stopped
+      }
+    });
+    this.suspenseOscs = [];
+  }
+
+  playSuspenseRoll(durationSec = 3.0) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    this.stopSuspense();
+    this.duckBed(durationSec + 0.5);
+
+    const now = ctx.currentTime;
+    const bus = ctx.createGain();
+    bus.gain.setValueAtTime(0.001, now);
+    bus.gain.linearRampToValueAtTime(0.7, now + 0.25);
+    bus.gain.setValueAtTime(0.85, now + Math.max(0.3, durationSec - 0.12));
+    bus.gain.exponentialRampToValueAtTime(0.0001, now + durationSec + 0.05);
+    bus.connect(this.sfxBus);
+    this.suspenseBus = bus;
+
+    // Rising atmospheric cymbal/air shimmer swell
+    const noiseSrc = ctx.createBufferSource();
+    noiseSrc.buffer = this.noiseBuffer;
+    noiseSrc.loop = true;
+    const nFilter = ctx.createBiquadFilter();
+    nFilter.type = 'bandpass';
+    nFilter.Q.value = 1.6;
+    nFilter.frequency.setValueAtTime(380, now);
+    nFilter.frequency.exponentialRampToValueAtTime(2800, now + durationSec);
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.001, now);
+    nGain.gain.exponentialRampToValueAtTime(0.18, now + durationSec - 0.06);
+    noiseSrc.connect(nFilter);
+    nFilter.connect(nGain);
+    nGain.connect(bus);
+    noiseSrc.start(now);
+    noiseSrc.stop(now + durationSec + 0.08);
+    this.suspenseOscs.push(noiseSrc);
+
+    // Subtle rising D-sus tension pad
+    ['D3', 'A3', 'E4'].forEach((n, idx) => {
+      const f = this.freq(n);
+      const osc = ctx.createOscillator();
+      osc.type = idx === 0 ? 'triangle' : 'sawtooth';
+      osc.frequency.setValueAtTime(f, now);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(420, now);
+      filter.frequency.exponentialRampToValueAtTime(1900, now + durationSec);
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.08, now + durationSec * 0.85);
+      osc.connect(filter);
+      filter.connect(g);
+      g.connect(bus);
+      osc.start(now);
+      osc.stop(now + durationSec + 0.08);
+      this.suspenseOscs.push(osc);
+    });
+  }
+
+  playSpotlightTick(stepIdx = 0) {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.suspenseBus) return;
+    const now = ctx.currentTime;
+    const scale = ['D5', 'E5', 'F5', 'A5', 'C6', 'D6'];
+    const note = scale[stepIdx % scale.length];
+    this.playPluckBell(note, now, 0.22, 0.11, ((stepIdx % 3) - 1) * 0.35, this.suspenseBus);
+  }
+
   stopWinnerAudio() {
+    this.stopSuspense();
     if (this.activeCustomAudio) {
       this.activeCustomAudio.pause();
       this.activeCustomAudio.currentTime = 0;

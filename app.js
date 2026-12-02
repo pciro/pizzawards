@@ -26,6 +26,8 @@ const ICONS = {
   telescope: '<path d="M10.065 12.493l-6.18 1.318a.934.934 0 0 1-1.108-.702l-.537-2.15a1.07 1.07 0 0 1 .691-1.265l13.504-4.44"/><path d="M13.56 11.747l4.332-.924"/><path d="M16 21l-3.105-6.21"/><path d="M16.485 5.94a2 2 0 0 1 1.455-2.425l1.09-.272a1 1 0 0 1 1.212.727l1.515 6.06a1 1 0 0 1-.727 1.213l-1.09.272a2 2 0 0 1-2.425-1.455z"/><path d="M9 21l3-6"/>'
 };
 
+const SUSPENSE_DURATION_MS = 3000;
+
 const state = {
   categories: [],
   revealedIds: loadRevealedSet(),
@@ -33,6 +35,9 @@ const state = {
   lastFocusedElement: null,
   restoreFocusOnClose: false,
   pendingModalTimer: null,
+  suspenseTimers: [],
+  isRevealingSuspense: false,
+  pendingRevealContext: null,
   confettiFrame: null
 };
 
@@ -52,10 +57,12 @@ const dom = {
   modal: document.getElementById('winnerModal'),
   modalCloseBtn: document.getElementById('modalCloseBtn'),
   modalBackBtn: document.getElementById('modalBackBtn'),
+  modalSkipSuspenseBtn: document.getElementById('modalSkipSuspenseBtn'),
   modalReplayAudioBtn: document.getElementById('modalReplayAudioBtn'),
   modalCatPill: document.getElementById('modalCatPill'),
   modalCatIt: document.getElementById('modalCatIt'),
   modalCatEn: document.getElementById('modalCatEn'),
+  modalRibbonText: document.getElementById('modalRibbonText'),
   modalWinnerTitle: document.getElementById('modalWinnerTitle'),
   modalMedia: document.getElementById('modalMedia'),
   modalVotesValue: document.getElementById('modalVotesValue'),
@@ -64,6 +71,7 @@ const dom = {
   modalVotePercent: document.getElementById('modalVotePercent'),
   modalVoteBar: document.getElementById('modalVoteBar'),
   modalNomineesWrap: document.getElementById('modalNomineesWrap'),
+  modalNomineesLabel: document.getElementById('modalNomineesLabel'),
   modalNomineesList: document.getElementById('modalNomineesList'),
   confettiCanvas: document.getElementById('confettiCanvas')
 };
@@ -294,29 +302,100 @@ function createCategoryCard(category) {
   return slot;
 }
 
-function handleCardClick(category, cardButton, isKeyboard) {
+function clearSuspenseTimers() {
   if (state.pendingModalTimer) {
     clearTimeout(state.pendingModalTimer);
     state.pendingModalTimer = null;
   }
+  state.suspenseTimers.forEach((id) => clearTimeout(id));
+  state.suspenseTimers = [];
+  dom.cardsGrid.querySelectorAll('.award-card.is-activating').forEach((el) => {
+    el.classList.remove('is-activating');
+  });
+}
+
+function handleCardClick(category, cardButton, isKeyboard) {
+  clearSuspenseTimers();
 
   const wasAlreadyRevealed = state.revealedIds.has(category.id);
 
   if (!wasAlreadyRevealed) {
-    state.revealedIds.add(category.id);
-    saveRevealedSet();
-    cardButton.classList.add('is-flipped');
-    updateCardAriaLabel(cardButton, category, true);
-    updateProgressUI();
     audioEngine.playFlip();
+    const shouldAnimateSuspense =
+      !prefersReducedMotion() && Array.isArray(category.nominees) && category.nominees.length > 0;
 
-    const delay = prefersReducedMotion() ? 0 : 380;
-    state.pendingModalTimer = window.setTimeout(() => {
-      state.pendingModalTimer = null;
+    if (shouldAnimateSuspense) {
+      cardButton.classList.add('is-activating');
+      state.pendingModalTimer = window.setTimeout(() => {
+        state.pendingModalTimer = null;
+        cardButton.classList.remove('is-activating');
+        openWinnerModal(category, cardButton, true, isKeyboard);
+      }, 240);
+    } else {
+      state.revealedIds.add(category.id);
+      saveRevealedSet();
+      cardButton.classList.add('is-flipped');
+      updateCardAriaLabel(cardButton, category, true);
+      updateProgressUI();
       openWinnerModal(category, cardButton, true, isKeyboard);
-    }, delay);
+    }
   } else {
     openWinnerModal(category, cardButton, false, isKeyboard);
+  }
+}
+
+function renderSuspenseMedia(category, spotlightText) {
+  dom.modalMedia.innerHTML = '';
+  const inner = document.createElement('div');
+  inner.className = 'winner-modal__media-inner';
+
+  const poster = document.createElement('div');
+  poster.className = 'winner-poster-fallback';
+
+  const crest = document.createElement('div');
+  crest.className = 'winner-poster-fallback__crest';
+  crest.appendChild(createIconSvg(category.icon || 'trophy', 58));
+
+  const title = document.createElement('div');
+  title.className = 'winner-poster-fallback__title';
+  title.id = 'modalSuspenseHighlightTitle';
+  title.textContent = spotlightText || category.categoryIt;
+
+  const note = document.createElement('div');
+  note.className = 'winner-poster-fallback__note';
+  note.textContent = 'IN NOMINATION • 2026';
+
+  const bar = document.createElement('div');
+  bar.className = 'winner-poster-suspense-bar';
+  bar.setAttribute('aria-hidden', 'true');
+
+  poster.append(crest, title, note, bar);
+  inner.appendChild(poster);
+  dom.modalMedia.appendChild(inner);
+}
+
+function renderModalNominees(category, highlightWinner) {
+  dom.modalNomineesList.innerHTML = '';
+  if (Array.isArray(category.nominees) && category.nominees.length > 0) {
+    dom.modalNomineesWrap.hidden = false;
+    category.nominees.forEach((nominee, idx) => {
+      const li = document.createElement('li');
+      li.className = 'nominees-list__item';
+      li.style.setProperty('--i', String(idx));
+      const isWinner =
+        highlightWinner &&
+        category.winner &&
+        nominee.trim().toLowerCase() === category.winner.trim().toLowerCase();
+      if (isWinner) {
+        li.classList.add('nominees-list__item--winner');
+        li.textContent = `★ ${nominee}`;
+      } else {
+        li.textContent = nominee;
+      }
+      dom.modalNomineesList.appendChild(li);
+    });
+  } else {
+    dom.modalNomineesWrap.hidden = true;
   }
 }
 
@@ -362,16 +441,28 @@ function renderModalMedia(category) {
   dom.modalMedia.appendChild(inner);
 }
 
-function openWinnerModal(category, triggerEl, withCelebration, restoreFocus = false) {
-  state.activeCategoryId = category.id;
-  state.lastFocusedElement = triggerEl || document.activeElement;
-  state.restoreFocusOnClose = restoreFocus;
+function finalizeWinnerReveal(category, cardButton, withCelebration) {
+  clearSuspenseTimers();
+  state.isRevealingSuspense = false;
+  state.pendingRevealContext = null;
 
-  const totalCount = state.categories.length;
-  dom.modalCatPill.textContent = `CAT. ${category.number} / ${String(totalCount).padStart(2, '0')}`;
-  dom.modalCatIt.textContent = category.categoryIt;
-  dom.modalCatEn.textContent = category.categoryEn;
+  if (!state.revealedIds.has(category.id)) {
+    state.revealedIds.add(category.id);
+    saveRevealedSet();
+    if (cardButton) {
+      cardButton.classList.add('is-flipped');
+      updateCardAriaLabel(cardButton, category, true);
+    }
+    updateProgressUI();
+  }
+
+  dom.modal.classList.remove('is-suspense');
+  dom.modal.classList.add('is-revealed');
+  dom.modalRibbonText.textContent = 'VINCITORE UFFICIALE';
   dom.modalWinnerTitle.textContent = category.winner || 'Da annunciare';
+  dom.modalNomineesLabel.textContent = 'In nomination:';
+  dom.modalSkipSuspenseBtn.hidden = true;
+  dom.modalReplayAudioBtn.hidden = false;
 
   renderModalMedia(category);
 
@@ -395,35 +486,7 @@ function openWinnerModal(category, triggerEl, withCelebration, restoreFocus = fa
     dom.modalVoteShareWrap.hidden = true;
   }
 
-  // Nominees list
-  dom.modalNomineesList.innerHTML = '';
-  if (Array.isArray(category.nominees) && category.nominees.length > 0) {
-    dom.modalNomineesWrap.hidden = false;
-    category.nominees.forEach((nominee) => {
-      const li = document.createElement('li');
-      li.className = 'nominees-list__item';
-      const isWinner =
-        category.winner &&
-        nominee.trim().toLowerCase() === category.winner.trim().toLowerCase();
-      if (isWinner) {
-        li.classList.add('nominees-list__item--winner');
-        li.textContent = `★ ${nominee}`;
-      } else {
-        li.textContent = nominee;
-      }
-      dom.modalNomineesList.appendChild(li);
-    });
-  } else {
-    dom.modalNomineesWrap.hidden = true;
-  }
-
-  dom.modal.hidden = false;
-  document.body.classList.add('modal-open');
-
-  requestAnimationFrame(() => {
-    dom.modal.classList.add('is-open');
-    dom.modalCloseBtn.focus({ preventScroll: true });
-  });
+  renderModalNominees(category, true);
 
   if (withCelebration && !prefersReducedMotion()) {
     launchConfettiBurst();
@@ -434,10 +497,86 @@ function openWinnerModal(category, triggerEl, withCelebration, restoreFocus = fa
   audioEngine.playCategoryWinner(category);
 }
 
+function openWinnerModal(category, triggerEl, withCelebration, restoreFocus = false) {
+  clearSuspenseTimers();
+  state.activeCategoryId = category.id;
+  state.lastFocusedElement = triggerEl || document.activeElement;
+  state.restoreFocusOnClose = restoreFocus;
+
+  const totalCount = state.categories.length;
+  dom.modalCatPill.textContent = `CAT. ${category.number} / ${String(totalCount).padStart(2, '0')}`;
+  dom.modalCatIt.textContent = category.categoryIt;
+  dom.modalCatEn.textContent = category.categoryEn;
+
+  const shouldRunSuspense =
+    withCelebration &&
+    !prefersReducedMotion() &&
+    Array.isArray(category.nominees) &&
+    category.nominees.length > 0;
+
+  dom.modal.classList.remove('is-suspense', 'is-revealed');
+  dom.modal.hidden = false;
+  document.body.classList.add('modal-open');
+
+  if (shouldRunSuspense) {
+    state.isRevealingSuspense = true;
+    state.pendingRevealContext = { category, cardButton: triggerEl };
+    dom.modal.classList.add('is-suspense');
+    dom.modalRibbonText.textContent = 'SVELAMENTO IN CORSO...';
+    dom.modalWinnerTitle.textContent = 'I CANDIDATI IN NOMINATION';
+    dom.modalNomineesLabel.textContent = 'Candidati della categoria:';
+    dom.modalSkipSuspenseBtn.hidden = false;
+    dom.modalReplayAudioBtn.hidden = true;
+
+    renderSuspenseMedia(category, category.categoryIt);
+    renderModalNominees(category, false);
+    stopConfetti();
+
+    requestAnimationFrame(() => {
+      dom.modal.classList.add('is-open');
+      dom.modalCloseBtn.focus({ preventScroll: true });
+    });
+
+    audioEngine.playSuspenseRoll(SUSPENSE_DURATION_MS / 1000);
+
+    // Spotlight sweep across candidates over the 3-second buildup
+    const nominees = category.nominees;
+    const hopTimings = [420, 740, 1050, 1340, 1620, 1900, 2190, 2500, 2760];
+    hopTimings.forEach((ms, hopIdx) => {
+      const timerId = window.setTimeout(() => {
+        const items = dom.modalNomineesList.querySelectorAll('.nominees-list__item');
+        items.forEach((el) => el.classList.remove('is-spotlight'));
+        const nomineeIdx = hopIdx % nominees.length;
+        const activeItem = items[nomineeIdx];
+        if (activeItem) {
+          activeItem.classList.add('is-spotlight');
+        }
+        audioEngine.playSpotlightTick(hopIdx);
+      }, ms);
+      state.suspenseTimers.push(timerId);
+    });
+
+    const revealTimer = window.setTimeout(() => {
+      finalizeWinnerReveal(category, triggerEl, true);
+    }, SUSPENSE_DURATION_MS);
+    state.suspenseTimers.push(revealTimer);
+  } else {
+    finalizeWinnerReveal(category, triggerEl, withCelebration);
+    requestAnimationFrame(() => {
+      dom.modal.classList.add('is-open');
+      dom.modalCloseBtn.focus({ preventScroll: true });
+    });
+  }
+}
+
 function closeWinnerModal() {
   if (dom.modal.hidden) return;
 
-  dom.modal.classList.remove('is-open');
+  clearSuspenseTimers();
+  state.isRevealingSuspense = false;
+  state.pendingRevealContext = null;
+
+  dom.modal.classList.remove('is-open', 'is-suspense', 'is-revealed');
   document.body.classList.remove('modal-open');
   stopConfetti();
   audioEngine.stopWinnerAudio();
@@ -596,6 +735,14 @@ function updateShowUI() {
 function bindEvents() {
   dom.modalCloseBtn.addEventListener('click', closeWinnerModal);
   dom.modalBackBtn.addEventListener('click', closeWinnerModal);
+
+  dom.modalSkipSuspenseBtn.addEventListener('click', () => {
+    if (state.isRevealingSuspense && state.pendingRevealContext) {
+      const { category, cardButton } = state.pendingRevealContext;
+      audioEngine.stopSuspense();
+      finalizeWinnerReveal(category, cardButton, true);
+    }
+  });
 
   dom.modalReplayAudioBtn.addEventListener('click', () => {
     const active = state.categories.find((c) => c.id === state.activeCategoryId);
