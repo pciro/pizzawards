@@ -38,7 +38,15 @@ const state = {
   suspenseTimers: [],
   isRevealingSuspense: false,
   pendingRevealContext: null,
-  confettiFrame: null
+  confettiFrame: null,
+  isIntroOpen: true,
+  isOutroOpen: false,
+  introTransitionTimer: null,
+  outroTransitionTimer: null,
+  particleFrames: {
+    intro: null,
+    outro: null
+  }
 };
 
 const dom = {
@@ -49,6 +57,9 @@ const dom = {
   showToggleBtn: document.getElementById('showToggleBtn'),
   heroShowBtn: document.getElementById('heroShowBtn'),
   muteToggleBtn: document.getElementById('muteToggleBtn'),
+  headerConcludeBtn: document.getElementById('headerConcludeBtn'),
+  concludeEventBanner: document.getElementById('concludeEventBanner'),
+  bannerConcludeBtn: document.getElementById('bannerConcludeBtn'),
   revealAllBtn: document.getElementById('revealAllBtn'),
   resetAllBtn: document.getElementById('resetAllBtn'),
   demoPill: document.getElementById('demoPill'),
@@ -57,6 +68,7 @@ const dom = {
   modal: document.getElementById('winnerModal'),
   modalCloseBtn: document.getElementById('modalCloseBtn'),
   modalBackBtn: document.getElementById('modalBackBtn'),
+  modalConcludeBtn: document.getElementById('modalConcludeBtn'),
   modalSkipSuspenseBtn: document.getElementById('modalSkipSuspenseBtn'),
   modalReplayAudioBtn: document.getElementById('modalReplayAudioBtn'),
   modalCatPill: document.getElementById('modalCatPill'),
@@ -73,7 +85,23 @@ const dom = {
   modalNomineesWrap: document.getElementById('modalNomineesWrap'),
   modalNomineesLabel: document.getElementById('modalNomineesLabel'),
   modalNomineesList: document.getElementById('modalNomineesList'),
-  confettiCanvas: document.getElementById('confettiCanvas')
+  confettiCanvas: document.getElementById('confettiCanvas'),
+  introOverlay: document.getElementById('introOverlay'),
+  introPlayBtn: document.getElementById('introPlayBtn'),
+  introMuteBtn: document.getElementById('introMuteBtn'),
+  introAudioBtn: document.getElementById('introAudioBtn'),
+  introAudioStatusText: document.getElementById('introAudioStatusText'),
+  introParticlesCanvas: document.getElementById('introParticlesCanvas'),
+  outroOverlay: document.getElementById('outroOverlay'),
+  outroMuteBtn: document.getElementById('outroMuteBtn'),
+  outroAudioBtn: document.getElementById('outroAudioBtn'),
+  outroAudioStatusText: document.getElementById('outroAudioStatusText'),
+  outroBackBtn: document.getElementById('outroBackBtn'),
+  outroArticleLink: document.getElementById('outroArticleLink'),
+  outroGotyCard: document.getElementById('outroGotyCard'),
+  outroGotyWinnerName: document.getElementById('outroGotyWinnerName'),
+  outroGotyWinnerVotes: document.getElementById('outroGotyWinnerVotes'),
+  outroParticlesCanvas: document.getElementById('outroParticlesCanvas')
 };
 
 function loadRevealedSet() {
@@ -139,6 +167,41 @@ function updateProgressUI() {
   const total = state.categories.length;
   const revealed = state.categories.filter((c) => state.revealedIds.has(c.id)).length;
   dom.revealCountText.textContent = `${revealed} / ${total} SVELATE`;
+}
+
+function getGotyCategory() {
+  return (
+    state.categories.find((c) => c.id === 'game-of-the-year') ||
+    state.categories.find((c) => c.featured) ||
+    null
+  );
+}
+
+function isGotyCategory(category) {
+  if (!category) return false;
+  const goty = getGotyCategory();
+  return goty ? category.id === goty.id : category.id === 'game-of-the-year';
+}
+
+function isGotyRevealed() {
+  const goty = getGotyCategory();
+  return Boolean(goty && state.revealedIds.has(goty.id));
+}
+
+function updateConcludeUI() {
+  const gotyRevealed = isGotyRevealed();
+  if (dom.headerConcludeBtn) dom.headerConcludeBtn.hidden = !gotyRevealed;
+  if (dom.concludeEventBanner) dom.concludeEventBanner.hidden = !gotyRevealed;
+
+  if (dom.modalConcludeBtn) {
+    const activeCat = state.categories.find((c) => c.id === state.activeCategoryId);
+    const showInModal =
+      !state.isRevealingSuspense &&
+      Boolean(activeCat) &&
+      isGotyCategory(activeCat) &&
+      state.revealedIds.has(activeCat.id);
+    dom.modalConcludeBtn.hidden = !showInModal;
+  }
 }
 
 function buildCardBackMedia(container, category) {
@@ -463,6 +526,7 @@ function finalizeWinnerReveal(category, cardButton, withCelebration) {
   dom.modalNomineesLabel.textContent = 'In nomination:';
   dom.modalSkipSuspenseBtn.hidden = true;
   dom.modalReplayAudioBtn.hidden = false;
+  updateConcludeUI();
 
   renderModalMedia(category);
 
@@ -527,6 +591,7 @@ function openWinnerModal(category, triggerEl, withCelebration, restoreFocus = fa
     dom.modalNomineesLabel.textContent = 'Candidati della categoria:';
     dom.modalSkipSuspenseBtn.hidden = false;
     dom.modalReplayAudioBtn.hidden = true;
+    if (dom.modalConcludeBtn) dom.modalConcludeBtn.hidden = true;
 
     renderSuspenseMedia(category, category.categoryIt);
     renderModalNominees(category, false);
@@ -569,7 +634,7 @@ function openWinnerModal(category, triggerEl, withCelebration, restoreFocus = fa
   }
 }
 
-function closeWinnerModal() {
+function closeWinnerModal(immediate = false) {
   if (dom.modal.hidden) return;
 
   clearSuspenseTimers();
@@ -584,7 +649,9 @@ function closeWinnerModal() {
   const finalizeClose = () => {
     dom.modal.hidden = true;
     state.activeCategoryId = null;
+    if (dom.modalConcludeBtn) dom.modalConcludeBtn.hidden = true;
     if (
+      !immediate &&
       state.restoreFocusOnClose &&
       state.lastFocusedElement &&
       typeof state.lastFocusedElement.focus === 'function'
@@ -596,7 +663,7 @@ function closeWinnerModal() {
     state.restoreFocusOnClose = false;
   };
 
-  if (prefersReducedMotion()) {
+  if (immediate || prefersReducedMotion()) {
     finalizeClose();
   } else {
     window.setTimeout(finalizeClose, 220);
@@ -691,6 +758,7 @@ function revealAllCards() {
     if (cat) updateCardAriaLabel(cardEl, cat, true);
   });
   updateProgressUI();
+  updateConcludeUI();
 }
 
 function resetAllCards() {
@@ -698,7 +766,8 @@ function resetAllCards() {
     clearTimeout(state.pendingModalTimer);
     state.pendingModalTimer = null;
   }
-  closeWinnerModal();
+  closeWinnerModal(true);
+  closeOutroCurtain();
   state.revealedIds.clear();
   saveRevealedSet();
   dom.cardsGrid.querySelectorAll('.award-card').forEach((cardEl) => {
@@ -707,6 +776,146 @@ function resetAllCards() {
     if (cat) updateCardAriaLabel(cardEl, cat, false);
   });
   updateProgressUI();
+  updateConcludeUI();
+}
+
+function stopCurtainParticles(key) {
+  const frameId = state.particleFrames[key];
+  if (frameId) {
+    cancelAnimationFrame(frameId);
+    state.particleFrames[key] = null;
+  }
+  const canvas = key === 'intro' ? dom.introParticlesCanvas : dom.outroParticlesCanvas;
+  if (canvas) {
+    const ctx = canvas.getContext('2d');
+    if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+}
+
+function startCurtainParticles(key) {
+  stopCurtainParticles(key);
+  const canvas = key === 'intro' ? dom.introParticlesCanvas : dom.outroParticlesCanvas;
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const isIntro = key === 'intro';
+  const colors = isIntro
+    ? ['rgba(255, 214, 112, 0.72)', 'rgba(255, 91, 61, 0.56)', 'rgba(53, 230, 201, 0.45)']
+    : ['rgba(255, 214, 112, 0.8)', 'rgba(53, 230, 201, 0.65)', 'rgba(255, 91, 61, 0.6)', 'rgba(255, 255, 255, 0.55)'];
+
+  let width = window.innerWidth;
+  let height = window.innerHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  const syncSize = () => {
+    const nextW = window.innerWidth;
+    const nextH = window.innerHeight;
+    if (canvas.width !== nextW * dpr || canvas.height !== nextH * dpr) {
+      width = nextW;
+      height = nextH;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+  };
+  syncSize();
+
+  const count = isIntro ? 48 : 64;
+  const particles = Array.from({ length: count }, () => ({
+    x: Math.random() * width,
+    y: Math.random() * height,
+    r: 1.4 + Math.random() * (isIntro ? 2.8 : 3.2),
+    vy: isIntro ? -(0.28 + Math.random() * 0.58) : 0.32 + Math.random() * 0.62,
+    vx: (Math.random() - 0.5) * 0.3,
+    phase: Math.random() * Math.PI * 2,
+    color: colors[Math.floor(Math.random() * colors.length)]
+  }));
+
+  const drawFrame = (animate) => {
+    syncSize();
+    ctx.clearRect(0, 0, width, height);
+
+    for (const p of particles) {
+      if (animate) {
+        p.phase += 0.018;
+        p.x += p.vx + Math.sin(p.phase) * 0.24;
+        p.y += p.vy;
+
+        if (isIntro && p.y < -12) {
+          p.y = height + 12;
+          p.x = Math.random() * width;
+        } else if (!isIntro && p.y > height + 12) {
+          p.y = -12;
+          p.x = Math.random() * width;
+        }
+        if (p.x < -12) p.x = width + 12;
+        if (p.x > width + 12) p.x = -12;
+      }
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+    }
+  };
+
+  if (prefersReducedMotion()) {
+    drawFrame(false);
+    return;
+  }
+
+  const tick = () => {
+    const isActive = key === 'intro' ? state.isIntroOpen : state.isOutroOpen;
+    if (!isActive) {
+      stopCurtainParticles(key);
+      return;
+    }
+    drawFrame(true);
+    state.particleFrames[key] = requestAnimationFrame(tick);
+  };
+
+  state.particleFrames[key] = requestAnimationFrame(tick);
+}
+
+function updateCurtainAudioUI() {
+  const muted = audioEngine.isMuted;
+
+  if (dom.introAudioBtn && dom.introAudioStatusText) {
+    const playing = audioEngine.isIntroStreamRunning && !muted;
+    const blocked = audioEngine.introBlocked && !muted;
+    dom.introAudioBtn.classList.toggle('is-playing', playing);
+    dom.introAudioBtn.classList.toggle('is-blocked', blocked);
+    dom.introAudioBtn.classList.toggle('is-muted', muted);
+
+    if (muted) {
+      dom.introAudioStatusText.textContent = 'Audio disattivato (Clicca per riattivare)';
+    } else if (playing) {
+      dom.introAudioStatusText.textContent = 'In riproduzione: Pre-Show Loop';
+    } else if (blocked) {
+      dom.introAudioStatusText.textContent = 'Clicca qui per avviare la musica Pre-Show';
+    } else {
+      dom.introAudioStatusText.textContent = 'Avvio musica Pre-Show...';
+    }
+  }
+
+  if (dom.outroAudioBtn && dom.outroAudioStatusText) {
+    const playing = audioEngine.isOutroStreamRunning && !muted;
+    const blocked = audioEngine.outroBlocked && !muted;
+    dom.outroAudioBtn.classList.toggle('is-playing', playing);
+    dom.outroAudioBtn.classList.toggle('is-blocked', blocked);
+    dom.outroAudioBtn.classList.toggle('is-muted', muted);
+
+    if (muted) {
+      dom.outroAudioStatusText.textContent = 'Audio disattivato (Clicca per riattivare)';
+    } else if (playing) {
+      dom.outroAudioStatusText.textContent = 'In riproduzione: Post-Show Theme';
+    } else if (blocked) {
+      dom.outroAudioStatusText.textContent = 'Clicca qui per avviare la musica Post-Show';
+    } else {
+      dom.outroAudioStatusText.textContent = 'Avvio musica Post-Show...';
+    }
+  }
 }
 
 function updateShowUI() {
@@ -727,9 +936,148 @@ function updateShowUI() {
     if (heroIcon) heroIcon.innerHTML = running ? '&#10074;&#10074;' : '&#9654;';
   }
 
-  dom.muteToggleBtn.classList.toggle('is-muted', muted);
-  dom.muteToggleBtn.setAttribute('aria-pressed', String(muted));
-  dom.muteToggleBtn.setAttribute('aria-label', muted ? 'Attiva audio' : 'Disattiva audio');
+  [dom.muteToggleBtn, dom.introMuteBtn, dom.outroMuteBtn].forEach((btn) => {
+    if (!btn) return;
+    btn.classList.toggle('is-muted', muted);
+    btn.setAttribute('aria-pressed', String(muted));
+    btn.setAttribute('aria-label', muted ? 'Attiva audio' : 'Disattiva audio');
+  });
+
+  updateCurtainAudioUI();
+}
+
+function playShowFromIntro() {
+  if (!state.isIntroOpen) return;
+  state.isIntroOpen = false;
+
+  if (state.introTransitionTimer) {
+    clearTimeout(state.introTransitionTimer);
+    state.introTransitionTimer = null;
+  }
+
+  audioEngine.stopIntro();
+  audioEngine.startShow();
+
+  if (dom.introOverlay) {
+    dom.introOverlay.classList.remove('is-open');
+    dom.introOverlay.classList.add('is-leaving');
+  }
+  document.body.classList.remove('curtain-open');
+  window.scrollTo({ top: 0, behavior: 'auto' });
+
+  const finalizeHide = () => {
+    state.introTransitionTimer = null;
+    if (document.activeElement instanceof HTMLElement && dom.introOverlay?.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
+    if (dom.introOverlay) {
+      dom.introOverlay.hidden = true;
+      dom.introOverlay.classList.remove('is-leaving');
+    }
+    stopCurtainParticles('intro');
+  };
+
+  if (prefersReducedMotion()) {
+    finalizeHide();
+  } else {
+    state.introTransitionTimer = window.setTimeout(finalizeHide, 520);
+  }
+
+  updateShowUI();
+}
+
+function openOutroCurtain() {
+  if (state.outroTransitionTimer) {
+    clearTimeout(state.outroTransitionTimer);
+    state.outroTransitionTimer = null;
+  }
+
+  if (state.pendingModalTimer) {
+    clearTimeout(state.pendingModalTimer);
+    state.pendingModalTimer = null;
+  }
+
+  closeWinnerModal(true);
+
+  const goty = getGotyCategory();
+  if (dom.outroGotyCard && dom.outroGotyWinnerName && dom.outroGotyWinnerVotes) {
+    if (goty) {
+      dom.outroGotyCard.hidden = false;
+      dom.outroGotyWinnerName.textContent = goty.winner || 'Da annunciare';
+      const hasVotes = typeof goty.votes === 'number' && !Number.isNaN(goty.votes);
+      if (hasVotes && typeof goty.totalVotes === 'number' && goty.totalVotes > 0) {
+        const pct = Math.round(Math.min(100, Math.max(0, (goty.votes / goty.totalVotes) * 100)) * 10) / 10;
+        dom.outroGotyWinnerVotes.textContent = `${formatVotesText(goty.votes)} • ${pct}% DELLE PREFERENZE`;
+        dom.outroGotyWinnerVotes.hidden = false;
+      } else if (hasVotes) {
+        dom.outroGotyWinnerVotes.textContent = formatVotesText(goty.votes);
+        dom.outroGotyWinnerVotes.hidden = false;
+      } else {
+        dom.outroGotyWinnerVotes.hidden = true;
+      }
+    } else {
+      dom.outroGotyCard.hidden = true;
+    }
+  }
+
+  state.isOutroOpen = true;
+  if (dom.outroOverlay) {
+    dom.outroOverlay.hidden = false;
+    dom.outroOverlay.classList.remove('is-leaving');
+  }
+  document.body.classList.add('curtain-open');
+  startCurtainParticles('outro');
+
+  audioEngine.startOutro();
+
+  requestAnimationFrame(() => {
+    if (dom.outroOverlay) {
+      dom.outroOverlay.classList.add('is-open');
+    }
+    if (dom.outroBackBtn) {
+      dom.outroBackBtn.focus({ preventScroll: true });
+    }
+  });
+
+  updateShowUI();
+}
+
+function closeOutroCurtain() {
+  if (!state.isOutroOpen && (!dom.outroOverlay || dom.outroOverlay.hidden)) return;
+  state.isOutroOpen = false;
+
+  if (state.outroTransitionTimer) {
+    clearTimeout(state.outroTransitionTimer);
+    state.outroTransitionTimer = null;
+  }
+
+  audioEngine.stopOutro();
+
+  if (dom.outroOverlay) {
+    dom.outroOverlay.classList.remove('is-open');
+    dom.outroOverlay.classList.add('is-leaving');
+  }
+  document.body.classList.remove('curtain-open');
+
+  const finalizeHide = () => {
+    state.outroTransitionTimer = null;
+    if (document.activeElement instanceof HTMLElement && dom.outroOverlay?.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
+    if (dom.outroOverlay) {
+      dom.outroOverlay.hidden = true;
+      dom.outroOverlay.classList.remove('is-leaving');
+    }
+    stopCurtainParticles('outro');
+  };
+
+  if (prefersReducedMotion()) {
+    finalizeHide();
+  } else {
+    state.outroTransitionTimer = window.setTimeout(finalizeHide, 520);
+  }
+
+  updateShowUI();
 }
 
 function bindEvents() {
@@ -782,6 +1130,76 @@ function bindEvents() {
     updateShowUI();
   });
 
+  if (dom.introPlayBtn) {
+    dom.introPlayBtn.addEventListener('click', playShowFromIntro);
+  }
+
+  if (dom.introMuteBtn) {
+    dom.introMuteBtn.addEventListener('click', () => {
+      const muted = audioEngine.toggleMute();
+      if (!muted && state.isIntroOpen && !audioEngine.isIntroStreamRunning) {
+        audioEngine.startIntro();
+      }
+      updateShowUI();
+    });
+  }
+
+  if (dom.introAudioBtn) {
+    dom.introAudioBtn.addEventListener('click', () => {
+      if (audioEngine.isMuted) {
+        audioEngine.setMuted(false);
+      }
+      if (!audioEngine.isIntroStreamRunning) {
+        audioEngine.startIntro();
+      }
+      updateShowUI();
+    });
+  }
+
+  if (dom.introOverlay) {
+    const unlockIntroAudio = (event) => {
+      if (!state.isIntroOpen) return;
+      const target = event.target;
+      if (target instanceof Element && target.closest('button, a')) return;
+      if (audioEngine.introBlocked || (!audioEngine.isIntroStreamRunning && !audioEngine.isMuted)) {
+        audioEngine.startIntro();
+      }
+    };
+    dom.introOverlay.addEventListener('click', unlockIntroAudio);
+  }
+
+  [dom.headerConcludeBtn, dom.bannerConcludeBtn, dom.modalConcludeBtn].forEach((btn) => {
+    if (btn) {
+      btn.addEventListener('click', openOutroCurtain);
+    }
+  });
+
+  if (dom.outroMuteBtn) {
+    dom.outroMuteBtn.addEventListener('click', () => {
+      const muted = audioEngine.toggleMute();
+      if (!muted && state.isOutroOpen && !audioEngine.isOutroStreamRunning) {
+        audioEngine.startOutro();
+      }
+      updateShowUI();
+    });
+  }
+
+  if (dom.outroAudioBtn) {
+    dom.outroAudioBtn.addEventListener('click', () => {
+      if (audioEngine.isMuted) {
+        audioEngine.setMuted(false);
+      }
+      if (!audioEngine.isOutroStreamRunning) {
+        audioEngine.startOutro();
+      }
+      updateShowUI();
+    });
+  }
+
+  if (dom.outroBackBtn) {
+    dom.outroBackBtn.addEventListener('click', closeOutroCurtain);
+  }
+
   dom.modal.addEventListener('click', (event) => {
     if (event.target instanceof HTMLElement && event.target.dataset.closeModal === 'true') {
       closeWinnerModal();
@@ -799,7 +1217,10 @@ function bindEvents() {
 }
 
 async function init() {
+  audioEngine.setStateChangeHandler(updateShowUI);
   bindEvents();
+  startCurtainParticles('intro');
+  audioEngine.startIntro();
   updateShowUI();
 
   try {
@@ -815,8 +1236,17 @@ async function init() {
     }
     if (payload.event?.articleUrl) {
       dom.articleLink.href = payload.event.articleUrl;
+      if (dom.outroArticleLink) {
+        dom.outroArticleLink.href = payload.event.articleUrl;
+      }
     }
+    audioEngine.setIntroAudioUrl(payload.event?.introAudio || '');
     audioEngine.setShowAudioUrl(payload.event?.showAudio || '');
+    audioEngine.setOutroAudioUrl(payload.event?.outroAudio || '');
+
+    if (state.isIntroOpen && audioEngine.isIntroActive && !audioEngine.introBlocked) {
+      audioEngine.startIntro();
+    }
 
     const fragment = document.createDocumentFragment();
     state.categories.forEach((category) => {
@@ -826,6 +1256,7 @@ async function init() {
     dom.cardsGrid.appendChild(fragment);
 
     updateProgressUI();
+    updateConcludeUI();
   } catch (err) {
     console.error('Errore nel caricamento di winners.json:', err);
     dom.loadError.hidden = false;

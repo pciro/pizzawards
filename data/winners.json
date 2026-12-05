@@ -7,7 +7,9 @@
     "siteUrl": "https://www.pizzarcade.it/",
     "formUrl": "https://docs.google.com/forms/d/e/1FAIpQLSeUMi0essj48F8PTtYiCngQq3d880vdKzmCzWnuWuYJpVoPnA/viewform",
     "announcementNote": "Risultati scelti dalla community • Live da Ciro",
-    "showAudio": ""
+    "introAudio": "./Pizzarcade Auòrds pre show.mp3",
+    "showAudio": "",
+    "outroAudio": "./Pizzarcade Auòrds post show.mp3"
   },
   "categories": [
     {

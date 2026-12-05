@@ -7,8 +7,10 @@ Pagina statica interattiva in stile **The Game Awards** per svelare dal vivo (e 
 - **Griglia a quadratini delle 19 categorie** estratte dal form ufficiale del contest.
 - **Flip 3D + Reveal Fullscreen**: cliccando una categoria coperta, la card si gira in 3D e apre l'overlay a schermo intero con **nome del vincitore**, **immagine del gioco**, **numero di voti** (e percentuale se presente `totalVotes`) e lista dei candidati in nomination.
 - **Stato persistente**: chiudendo il fullscreen la card rimane girata mostrando il vincitore; cliccandola di nuovo riapre il fullscreen.
-- **Audio & Show Live (Web Audio API, 100% DMCA-safe)**:
-  - **Avvia lo Show**: attiva la base musicale continua in stile The Game Awards con ducking automatico quando si apre un vincitore.
+- **Audio & Show Live (Web Audio API + tracce Pre/Post-Show)**:
+  - **Pre-Show (Intro)**: schermata d'attesa animata che copre la premiazione con in loop `Pizzarcade Auòrds pre show.mp3` finché non si preme **PLAY • AVVIA LO SHOW**.
+  - **Avvia lo Show**: ferma la musica intro e attiva la base musicale continua in stile The Game Awards con ducking automatico quando si apre un vincitore.
+  - **Post-Show (Outro)**: dopo aver rivelato il **Gioco dell'Anno**, compare il pulsante **Concludi evento** che apre la schermata conclusiva con `Pizzarcade Auòrds post show.mp3`.
   - **Temi per categoria**: ogni categoria ha un proprio suono/fanfara dedicata all'apertura (con opzione `Riascolta tema` e possibilità di personalizzare un file `.mp3` tramite `"audio"` in `data/winners.json`).
 - **Controlli live**: pulsanti `Avvia Show`, `Audio / Mute`, `Svela tutte` e `Reset` nell'header (stato salvato in `localStorage`).
 
@@ -19,7 +21,7 @@ Pagina statica interattiva in stile **The Game Awards** per svelare dal vivo (e 
 Apri il file `data/winners.json`:
 
 1. Imposta `"isDemo": false` in cima al file (così scompare il badge `MODALITÀ ANTEPRIMA`).
-2. *(Opzionale)* Puoi impostare `"showAudio"` dentro `"event"` (es. `"./assets/audio/tga-theme.mp3"`) per sostituire la base musicale dello show con un tuo MP3 personalizzato.
+2. *(Opzionale)* Dentro `"event"` puoi personalizzare `"introAudio"`, `"showAudio"` e `"outroAudio"` (di default puntano ai file `Pizzarcade Auòrds pre show.mp3` e `Pizzarcade Auòrds post show.mp3` nella root).
 3. Per ciascuna delle 19 categorie aggiorna:
    - `"winner"`: nome esatto del gioco vincitore
    - `"votes"`: numero di voti ricevuti

@@ -42,6 +42,20 @@ const SHOW_PROGRESSION = [
   }
 ];
 
+const DEFAULT_INTRO_AUDIO = './Pizzarcade Auòrds pre show.mp3';
+const DEFAULT_OUTRO_AUDIO = './Pizzarcade Auòrds post show.mp3';
+
+function resolveAudioUrl(url) {
+  if (typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  if (!trimmed) return '';
+  try {
+    return encodeURI(decodeURI(trimmed));
+  } catch {
+    return encodeURI(trimmed);
+  }
+}
+
 export class ShowAudioEngine {
   constructor() {
     this.ctx = null;
@@ -62,15 +76,52 @@ export class ShowAudioEngine {
     this.currentStep = 0;
 
     this.showAudioUrl = '';
+    this.introAudioUrl = DEFAULT_INTRO_AUDIO;
+    this.outroAudioUrl = DEFAULT_OUTRO_AUDIO;
     this.activeShowAudio = null;
     this.activeCustomAudio = null;
+    this.activeIntroAudio = null;
+    this.activeOutroAudio = null;
+    this.isIntroActive = false;
+    this.isOutroActive = false;
+    this.introBlocked = false;
+    this.outroBlocked = false;
+    this.onStateChange = null;
     this.suspenseBus = null;
     this.suspenseOscs = [];
     this.unduckTimer = null;
   }
 
+  setStateChangeHandler(callback) {
+    this.onStateChange = typeof callback === 'function' ? callback : null;
+  }
+
+  notifyStateChange() {
+    if (this.onStateChange) {
+      this.onStateChange();
+    }
+  }
+
   setShowAudioUrl(url) {
     this.showAudioUrl = typeof url === 'string' ? url.trim() : '';
+  }
+
+  setIntroAudioUrl(url) {
+    const next = typeof url === 'string' && url.trim() ? url.trim() : DEFAULT_INTRO_AUDIO;
+    this.introAudioUrl = next;
+  }
+
+  setOutroAudioUrl(url) {
+    const next = typeof url === 'string' && url.trim() ? url.trim() : DEFAULT_OUTRO_AUDIO;
+    this.outroAudioUrl = next;
+  }
+
+  get isIntroStreamRunning() {
+    return Boolean(this.isIntroActive && this.activeIntroAudio && !this.activeIntroAudio.paused);
+  }
+
+  get isOutroStreamRunning() {
+    return Boolean(this.isOutroActive && this.activeOutroAudio && !this.activeOutroAudio.paused);
   }
 
   ensureContext() {
@@ -192,6 +243,13 @@ export class ShowAudioEngine {
     if (this.activeShowAudio) {
       this.activeShowAudio.muted = this.isMuted;
     }
+    if (this.activeIntroAudio) {
+      this.activeIntroAudio.muted = this.isMuted;
+    }
+    if (this.activeOutroAudio) {
+      this.activeOutroAudio.muted = this.isMuted;
+    }
+    this.notifyStateChange();
     return this.isMuted;
   }
 
@@ -199,7 +257,138 @@ export class ShowAudioEngine {
     return this.setMuted(!this.isMuted);
   }
 
+  async startIntro() {
+    this.stopOutro();
+    this.stopWinnerAudio();
+    if (this.isShowRunning) {
+      this.stopShow();
+    }
+
+    const resolvedUrl = resolveAudioUrl(this.introAudioUrl);
+    if (!resolvedUrl) return { started: false, blocked: false };
+
+    if (this.activeIntroAudio && !this.activeIntroAudio.paused && this.activeIntroAudio.dataset?.sourceUrl === resolvedUrl) {
+      this.isIntroActive = true;
+      this.introBlocked = false;
+      this.notifyStateChange();
+      return { started: true, blocked: false };
+    }
+
+    this.isIntroActive = true;
+    let audio = this.activeIntroAudio;
+    if (!audio || audio.dataset?.sourceUrl !== resolvedUrl) {
+      if (audio) {
+        audio.pause();
+      }
+      audio = new Audio(resolvedUrl);
+      audio.loop = true;
+      audio.preload = 'auto';
+      audio.volume = 0.72;
+      audio.muted = this.isMuted;
+      audio.dataset.sourceUrl = resolvedUrl;
+      this.activeIntroAudio = audio;
+    } else {
+      audio.muted = this.isMuted;
+    }
+
+    try {
+      await audio.play();
+      if (!this.isIntroActive || this.activeIntroAudio !== audio) {
+        audio.pause();
+        audio.currentTime = 0;
+        return { started: false, blocked: false };
+      }
+      this.introBlocked = false;
+      this.notifyStateChange();
+      return { started: true, blocked: false };
+    } catch (err) {
+      if (!this.isIntroActive || this.activeIntroAudio !== audio) {
+        return { started: false, blocked: false };
+      }
+      this.introBlocked = true;
+      this.notifyStateChange();
+      return { started: false, blocked: true, error: err };
+    }
+  }
+
+  stopIntro() {
+    this.isIntroActive = false;
+    this.introBlocked = false;
+    if (this.activeIntroAudio) {
+      this.activeIntroAudio.pause();
+      this.activeIntroAudio.currentTime = 0;
+      this.activeIntroAudio = null;
+    }
+    this.notifyStateChange();
+  }
+
+  async startOutro() {
+    this.stopIntro();
+    this.stopWinnerAudio();
+    this.stopShow();
+
+    const resolvedUrl = resolveAudioUrl(this.outroAudioUrl);
+    if (!resolvedUrl) return { started: false, blocked: false };
+
+    if (this.activeOutroAudio && !this.activeOutroAudio.paused && this.activeOutroAudio.dataset?.sourceUrl === resolvedUrl) {
+      this.isOutroActive = true;
+      this.outroBlocked = false;
+      this.notifyStateChange();
+      return { started: true, blocked: false };
+    }
+
+    this.isOutroActive = true;
+    let audio = this.activeOutroAudio;
+    if (!audio || audio.dataset?.sourceUrl !== resolvedUrl) {
+      if (audio) {
+        audio.pause();
+      }
+      audio = new Audio(resolvedUrl);
+      audio.loop = true;
+      audio.preload = 'auto';
+      audio.volume = 0.78;
+      audio.muted = this.isMuted;
+      audio.dataset.sourceUrl = resolvedUrl;
+      this.activeOutroAudio = audio;
+    } else {
+      audio.muted = this.isMuted;
+    }
+
+    try {
+      await audio.play();
+      if (!this.isOutroActive || this.activeOutroAudio !== audio) {
+        audio.pause();
+        audio.currentTime = 0;
+        return { started: false, blocked: false };
+      }
+      this.outroBlocked = false;
+      this.notifyStateChange();
+      return { started: true, blocked: false };
+    } catch (err) {
+      if (!this.isOutroActive || this.activeOutroAudio !== audio) {
+        return { started: false, blocked: false };
+      }
+      this.outroBlocked = true;
+      this.notifyStateChange();
+      return { started: false, blocked: true, error: err };
+    }
+  }
+
+  stopOutro() {
+    this.isOutroActive = false;
+    this.outroBlocked = false;
+    if (this.activeOutroAudio) {
+      this.activeOutroAudio.pause();
+      this.activeOutroAudio.currentTime = 0;
+      this.activeOutroAudio = null;
+    }
+    this.notifyStateChange();
+  }
+
   startShow() {
+    this.stopIntro();
+    this.stopOutro();
+
     const ctx = this.ensureContext();
     if (!ctx) return false;
     if (this.isShowRunning) return true;
@@ -208,7 +397,7 @@ export class ShowAudioEngine {
 
     // Optional custom MP3 underscore configured via `event.showAudio`
     if (this.showAudioUrl) {
-      const audio = new Audio(this.showAudioUrl);
+      const audio = new Audio(resolveAudioUrl(this.showAudioUrl));
       audio.loop = true;
       audio.muted = this.isMuted;
       audio.volume = 0.45;
@@ -217,10 +406,12 @@ export class ShowAudioEngine {
         if (this.activeShowAudio === audio) this.activeShowAudio = null;
         this.startSynthShowBed();
       });
+      this.notifyStateChange();
       return true;
     }
 
     this.startSynthShowBed();
+    this.notifyStateChange();
     return true;
   }
 
@@ -259,6 +450,7 @@ export class ShowAudioEngine {
       this.bedBus.gain.cancelScheduledValues(now);
       this.bedBus.gain.setTargetAtTime(0.0001, now, 0.18);
     }
+    this.notifyStateChange();
     return false;
   }
 
@@ -487,7 +679,7 @@ export class ShowAudioEngine {
     this.stopWinnerAudio();
 
     if (category?.audio && category.audio.trim()) {
-      const audio = new Audio(category.audio.trim());
+      const audio = new Audio(resolveAudioUrl(category.audio));
       audio.muted = this.isMuted;
       audio.volume = 0.88;
       this.activeCustomAudio = audio;
