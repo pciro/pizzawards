@@ -7,34 +7,15 @@
     PostShowClipPlayer,
     STORY_DURATION_SEC,
     OUTRO_DURATION_SEC,
-    FALLBACK_DATA
+    createIconSvg,
+    prefersReducedMotion,
+    loadWinnersData
   } = window.PizzArcade || {};
 
-  const STORAGE_KEY = 'pizzarcade_awards_2026_revealed_v1';
-  const DATA_URL = './data/winners.json';
-  const audioEngine = new ShowAudioEngine();
-
-const ICONS = {
-  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a1 1 0 0 0-1 1v1a3 3 0 0 0 3 3h1M17 6h3a1 1 0 0 1 1 1v1a3 3 0 0 1-3 3h-1"/>',
-  clapperboard: '<path d="M4 11h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9z"/><path d="M4 11V7a1 1 0 0 1 1-1l14-3 1 4-16 4z"/><path d="M9 5.9l2.5 3.6M14 4.8l2.5 3.6"/>',
-  book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
-  palette: '<path d="M12 2a10 10 0 0 0 0 20c1.6 0 2.5-1.1 2.5-2.3 0-.6-.2-1.1-.5-1.5-.3-.4-.5-.9-.5-1.5 0-1.2 1-2.2 2.2-2.2H18a4 4 0 0 0 4-4c0-4.7-4.5-8.5-10-8.5z"/><circle cx="7.5" cy="10.5" r="1.2"/><circle cx="10.5" cy="7.5" r="1.2"/><circle cx="15" cy="8" r="1.2"/>',
-  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
-  headphones: '<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>',
-  masks: '<path d="M2 5c0 7 4 12 8 12s8-5 8-12c-3 1-5 1-8 0-3 1-5 1-8 0z"/><path d="M6.5 9.5h.01M13.5 9.5h.01M7.5 13c1.5 1.2 3.5 1.2 5 0"/>',
-  sparkles: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z"/>',
-  sword: '<path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/>',
-  compass: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
-  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
-  fist: '<path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
-  gamepad: '<line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="13" r="1"/><circle cx="18" cy="11" r="1"/><rect x="2" y="6" width="20" height="12" rx="4"/>',
-  chess: '<path d="M12 2l2 4h-4l2-4z"/><path d="M9 6h6l-1 4h-4L9 6z"/><path d="M8 10h8l1.5 7h-11L8 10z"/><rect x="5" y="17" width="14" height="4" rx="1"/>',
-  flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
-  users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
-  infinity: '<path d="M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.74-8z"/>',
-  film: '<rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/>',
-  telescope: '<path d="M10.065 12.493l-6.18 1.318a.934.934 0 0 1-1.108-.702l-.537-2.15a1.07 1.07 0 0 1 .691-1.265l13.504-4.44"/><path d="M13.56 11.747l4.332-.924"/><path d="M16 21l-3.105-6.21"/><path d="M16.485 5.94a2 2 0 0 1 1.455-2.425l1.09-.272a1 1 0 0 1 1.212.727l1.515 6.06a1 1 0 0 1-.727 1.213l-1.09.272a2 2 0 0 1-2.425-1.455z"/><path d="M9 21l3-6"/>'
-};
+const STORAGE_KEY = 'pizzarcade_awards_2026_revealed_v1';
+const DATA_URL = './data/winners.json';
+const SHOW_UNLOCK_AT_MS = Date.parse('2026-12-10T12:00:00+01:00');
+const audioEngine = new ShowAudioEngine();
 
 const SUSPENSE_DURATION_MS = 3000;
 
@@ -49,7 +30,10 @@ const state = {
   isRevealingSuspense: false,
   pendingRevealContext: null,
   confettiFrame: null,
-  isIntroOpen: true,
+  isCountdownOpen: true,
+  countdownTimer: null,
+  hasStartedShowExperience: false,
+  isIntroOpen: false,
   isOutroOpen: false,
   introTransitionTimer: null,
   outroTransitionTimer: null,
@@ -58,6 +42,7 @@ const state = {
   isScrubbingClip: false,
   isScrubbingOutroClip: false,
   particleFrames: {
+    countdown: null,
     intro: null,
     outro: null
   }
@@ -103,6 +88,15 @@ const dom = {
   modalNomineesLabel: document.getElementById('modalNomineesLabel'),
   modalNomineesList: document.getElementById('modalNomineesList'),
   confettiCanvas: document.getElementById('confettiCanvas'),
+  countdownGate: document.getElementById('countdownGate'),
+  countdownParticlesCanvas: document.getElementById('countdownParticlesCanvas'),
+  cdDays: document.getElementById('cdDays'),
+  cdHours: document.getElementById('cdHours'),
+  cdMinutes: document.getElementById('cdMinutes'),
+  cdSeconds: document.getElementById('cdSeconds'),
+  siteHeader: document.getElementById('siteHeader'),
+  mainContent: document.getElementById('mainContent'),
+  siteFooter: document.getElementById('siteFooter'),
   introOverlay: document.getElementById('introOverlay'),
   introPlayBtn: document.getElementById('introPlayBtn'),
   introMuteBtn: document.getElementById('introMuteBtn'),
@@ -154,26 +148,6 @@ function saveRevealedSet() {
   } catch {
     // Ignore storage errors in restricted browsing contexts
   }
-}
-
-function prefersReducedMotion() {
-  return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-function createIconSvg(iconName, size = 20) {
-  const svgNS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(svgNS, 'svg');
-  svg.setAttribute('width', String(size));
-  svg.setAttribute('height', String(size));
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '2');
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('stroke-linejoin', 'round');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.innerHTML = ICONS[iconName] || ICONS.trophy;
-  return svg;
 }
 
 function getInitials(title) {
@@ -819,13 +793,31 @@ function resetAllCards() {
   updateConcludeUI();
 }
 
+function getCurtainCanvas(key) {
+  const map = {
+    countdown: dom.countdownParticlesCanvas,
+    intro: dom.introParticlesCanvas,
+    outro: dom.outroParticlesCanvas
+  };
+  return map[key] || null;
+}
+
+function isCurtainActive(key) {
+  const map = {
+    countdown: state.isCountdownOpen,
+    intro: state.isIntroOpen,
+    outro: state.isOutroOpen
+  };
+  return Boolean(map[key]);
+}
+
 function stopCurtainParticles(key) {
   const frameId = state.particleFrames[key];
   if (frameId) {
     cancelAnimationFrame(frameId);
     state.particleFrames[key] = null;
   }
-  const canvas = key === 'intro' ? dom.introParticlesCanvas : dom.outroParticlesCanvas;
+  const canvas = getCurtainCanvas(key);
   if (canvas) {
     const ctx = canvas.getContext('2d');
     if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -834,13 +826,13 @@ function stopCurtainParticles(key) {
 
 function startCurtainParticles(key) {
   stopCurtainParticles(key);
-  const canvas = key === 'intro' ? dom.introParticlesCanvas : dom.outroParticlesCanvas;
+  const canvas = getCurtainCanvas(key);
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  const isIntro = key === 'intro';
-  const colors = isIntro
+  const isRising = key === 'intro' || key === 'countdown';
+  const colors = isRising
     ? ['rgba(255, 214, 112, 0.72)', 'rgba(255, 91, 61, 0.56)', 'rgba(53, 230, 201, 0.45)']
     : ['rgba(255, 214, 112, 0.8)', 'rgba(53, 230, 201, 0.65)', 'rgba(255, 91, 61, 0.6)', 'rgba(255, 255, 255, 0.55)'];
 
@@ -861,12 +853,12 @@ function startCurtainParticles(key) {
   };
   syncSize();
 
-  const count = isIntro ? 48 : 64;
+  const count = isRising ? 48 : 64;
   const particles = Array.from({ length: count }, () => ({
     x: Math.random() * width,
     y: Math.random() * height,
-    r: 1.4 + Math.random() * (isIntro ? 2.8 : 3.2),
-    vy: isIntro ? -(0.28 + Math.random() * 0.58) : 0.32 + Math.random() * 0.62,
+    r: 1.4 + Math.random() * (isRising ? 2.8 : 3.2),
+    vy: isRising ? -(0.28 + Math.random() * 0.58) : 0.32 + Math.random() * 0.62,
     vx: (Math.random() - 0.5) * 0.3,
     phase: Math.random() * Math.PI * 2,
     color: colors[Math.floor(Math.random() * colors.length)]
@@ -882,10 +874,10 @@ function startCurtainParticles(key) {
         p.x += p.vx + Math.sin(p.phase) * 0.24;
         p.y += p.vy;
 
-        if (isIntro && p.y < -12) {
+        if (isRising && p.y < -12) {
           p.y = height + 12;
           p.x = Math.random() * width;
-        } else if (!isIntro && p.y > height + 12) {
+        } else if (!isRising && p.y > height + 12) {
           p.y = -12;
           p.x = Math.random() * width;
         }
@@ -906,8 +898,7 @@ function startCurtainParticles(key) {
   }
 
   const tick = () => {
-    const isActive = key === 'intro' ? state.isIntroOpen : state.isOutroOpen;
-    if (!isActive) {
+    if (!isCurtainActive(key)) {
       stopCurtainParticles(key);
       return;
     }
@@ -1488,10 +1479,84 @@ function applyWinnersPayload(payload) {
   updateConcludeUI();
 }
 
-async function init() {
+function isShowUnlocked() {
+  return Date.now() >= SHOW_UNLOCK_AT_MS;
+}
+
+function renderCountdownValues(remainingMs) {
+  const totalSeconds = Math.max(0, Math.ceil(remainingMs / 1000));
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  if (dom.cdDays) dom.cdDays.textContent = String(days).padStart(2, '0');
+  if (dom.cdHours) dom.cdHours.textContent = String(hours).padStart(2, '0');
+  if (dom.cdMinutes) dom.cdMinutes.textContent = String(minutes).padStart(2, '0');
+  if (dom.cdSeconds) dom.cdSeconds.textContent = String(seconds).padStart(2, '0');
+}
+
+function hideShowSectionsForLock() {
+  if (dom.siteHeader) dom.siteHeader.hidden = true;
+  if (dom.mainContent) dom.mainContent.hidden = true;
+  if (dom.siteFooter) dom.siteFooter.hidden = true;
+  if (dom.introOverlay) {
+    dom.introOverlay.hidden = true;
+    dom.introOverlay.classList.remove('is-open');
+  }
+  if (dom.cardsGrid) {
+    dom.cardsGrid.innerHTML = '';
+  }
+}
+
+function revealUnlockedShowShell() {
+  if (dom.siteHeader) dom.siteHeader.hidden = false;
+  if (dom.mainContent) dom.mainContent.hidden = false;
+  if (dom.siteFooter) dom.siteFooter.hidden = false;
+  if (dom.introOverlay) {
+    dom.introOverlay.hidden = false;
+    dom.introOverlay.classList.add('is-open');
+  }
+  document.body.classList.add('curtain-open');
+}
+
+function dismissCountdownGate(animateExit) {
+  if (state.countdownTimer) {
+    clearInterval(state.countdownTimer);
+    state.countdownTimer = null;
+  }
+  document.removeEventListener('visibilitychange', syncCountdownGate);
+  state.isCountdownOpen = false;
+  stopCurtainParticles('countdown');
+
+  if (!dom.countdownGate) return;
+
+  if (!animateExit || prefersReducedMotion()) {
+    dom.countdownGate.classList.remove('is-open', 'is-leaving');
+    dom.countdownGate.hidden = true;
+    return;
+  }
+
+  dom.countdownGate.classList.remove('is-open');
+  dom.countdownGate.classList.add('is-leaving');
+  window.setTimeout(() => {
+    if (dom.countdownGate) {
+      dom.countdownGate.hidden = true;
+      dom.countdownGate.classList.remove('is-leaving');
+    }
+  }, 520);
+}
+
+async function startShowExperience() {
+  if (state.hasStartedShowExperience || !isShowUnlocked()) return;
+  state.hasStartedShowExperience = true;
+  state.isIntroOpen = true;
+
+  revealUnlockedShowShell();
   audioEngine.setStateChangeHandler(updateShowUI);
   bindEvents();
   startCurtainParticles('intro');
+
   if (dom.introClipCanvas && PreShowClipPlayer) {
     state.clipPlayer = new PreShowClipPlayer({
       canvas: dom.introClipCanvas,
@@ -1513,6 +1578,7 @@ async function init() {
     state.clipPlayer.setReducedMotion(prefersReducedMotion());
     state.clipPlayer.start();
   }
+
   if (dom.outroClipCanvas && PostShowClipPlayer) {
     state.outroClipPlayer = new PostShowClipPlayer({
       canvas: dom.outroClipCanvas,
@@ -1533,29 +1599,57 @@ async function init() {
     });
     state.outroClipPlayer.setReducedMotion(prefersReducedMotion());
   }
+
   audioEngine.startIntro();
   updateShowUI();
 
   try {
-    const response = await fetch(DATA_URL, { cache: 'no-store' });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const payload = await response.json();
+    const { payload, isFallback } = await loadWinnersData(DATA_URL);
     applyWinnersPayload(payload);
-  } catch (err) {
-    if (window.location.protocol === 'file:' && FALLBACK_DATA) {
-      applyWinnersPayload(FALLBACK_DATA);
+    if (isFallback) {
       dom.loadError.classList.add('is-fallback');
       if (dom.loadErrorText) {
         dom.loadErrorText.innerHTML =
           'Apertura diretta via <code>file://</code>: stai visualizzando i dati locali di fallback. Per leggere le modifiche a <code>data/winners.json</code> avvia un piccolo server locale (es. <code>npx serve</code>) oppure carica qui il file JSON.';
       }
       dom.loadError.hidden = false;
-      return;
     }
+  } catch (err) {
     console.error('Errore nel caricamento di winners.json:', err);
     dom.loadError.classList.remove('is-fallback');
     dom.loadError.hidden = false;
   }
+}
+
+function syncCountdownGate() {
+  if (isShowUnlocked()) {
+    dismissCountdownGate(true);
+    startShowExperience();
+    return;
+  }
+  renderCountdownValues(SHOW_UNLOCK_AT_MS - Date.now());
+}
+
+function init() {
+  if (isShowUnlocked()) {
+    dismissCountdownGate(false);
+    startShowExperience();
+    return;
+  }
+
+  state.isCountdownOpen = true;
+  state.isIntroOpen = false;
+  hideShowSectionsForLock();
+  if (dom.countdownGate) {
+    dom.countdownGate.hidden = false;
+    dom.countdownGate.classList.add('is-open');
+  }
+  document.body.classList.add('curtain-open');
+
+  renderCountdownValues(SHOW_UNLOCK_AT_MS - Date.now());
+  startCurtainParticles('countdown');
+  state.countdownTimer = window.setInterval(syncCountdownGate, 250);
+  document.addEventListener('visibilitychange', syncCountdownGate);
 }
 
   init();

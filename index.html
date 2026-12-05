@@ -27,13 +27,167 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body class="curtain-open">
+  <!-- Countdown Gate (Locked until Thursday 10 Dec 2026, 12:00 Italian Time) -->
+  <div
+    class="stage-curtain stage-curtain--countdown is-open"
+    id="countdownGate"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="countdownTitle"
+  >
+    <div class="stage-curtain__backdrop" aria-hidden="true">
+      <div class="stage-curtain__beam stage-curtain__beam--left"></div>
+      <div class="stage-curtain__beam stage-curtain__beam--right"></div>
+      <svg class="stage-curtain__echo" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" fill="none">
+        <path d="M600 40 L1060 400 L600 760 L140 400 Z" stroke="#FFC93C" stroke-width="1.2" stroke-opacity="0.18" />
+        <path d="M600 -20 L1180 400 L600 820 L20 400 Z" stroke="#FF5B3D" stroke-width="1" stroke-opacity="0.12" />
+        <circle cx="600" cy="400" r="240" stroke="#E5B85C" stroke-width="1" stroke-dasharray="6 10" stroke-opacity="0.22" />
+      </svg>
+      <canvas class="stage-curtain__particles" id="countdownParticlesCanvas"></canvas>
+    </div>
+
+    <div class="stage-curtain__topbar">
+      <div class="stage-curtain__brand-pill">
+        <span class="live-pulse-dot" aria-hidden="true"></span>
+        <span>CONTO ALLA ROVESCIA &bull; SHOW CHIUSO FINO AL VIA</span>
+      </div>
+      <div class="countdown-date-pill">
+        <span>GIOVED&Igrave; 10 DIC &bull; ORE 12:00 (IT)</span>
+      </div>
+    </div>
+
+    <div class="stage-curtain__center stage-curtain__center--countdown">
+      <div class="pizza-hourglass pizza-hourglass--countdown" aria-hidden="true">
+        <span class="pizza-hourglass__halo"></span>
+        <span class="pizza-hourglass__ring"></span>
+        <svg class="pizza-hourglass__svg" viewBox="0 0 140 164" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <clipPath id="cdHgTopClip">
+              <path d="M40 22 L100 22 C100 50 74 68 72 80 L68 80 C66 68 40 50 40 22 Z" />
+            </clipPath>
+            <clipPath id="cdHgBottomClip">
+              <path d="M40 142 L100 142 C100 114 74 96 72 84 L68 84 C66 96 40 114 40 142 Z" />
+            </clipPath>
+            <linearGradient id="cdHgFrameGold" x1="28" y1="10" x2="112" y2="154" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#FFD670" />
+              <stop offset="0.5" stop-color="#E5B85C" />
+              <stop offset="1" stop-color="#FF5B3D" />
+            </linearGradient>
+            <linearGradient id="cdHgGlassFill" x1="70" y1="20" x2="70" y2="144" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#2B2145" stop-opacity="0.72" />
+              <stop offset="0.5" stop-color="#141022" stop-opacity="0.88" />
+              <stop offset="1" stop-color="#2B2145" stop-opacity="0.72" />
+            </linearGradient>
+          </defs>
+
+          <g class="pizza-hg__spinner">
+            <path
+              d="M38 20 L102 20 C102 51 75 70 73 82 C75 94 102 113 102 144 L38 144 C38 113 65 94 67 82 C65 70 38 51 38 20 Z"
+              fill="url(#cdHgGlassFill)"
+              stroke="rgba(255, 214, 112, 0.52)"
+              stroke-width="2"
+            />
+            <g clip-path="url(#cdHgTopClip)">
+              <g class="pizza-hg__top-fill">
+                <path d="M38 20 L102 20 L70 81 Z" fill="#FF5B3D" />
+                <path d="M41 26 L99 26 L70 79 Z" fill="#FFC93C" opacity="0.9" />
+                <path d="M38 20 L102 20 L98 29 L42 29 Z" fill="#E59A38" />
+                <rect x="38" y="20" width="64" height="3" fill="#FFD670" />
+                <rect x="56" y="37" width="6" height="6" fill="#131020" />
+                <rect x="58" y="39" width="2" height="2" fill="#35E6C9" />
+                <rect x="75" y="42" width="6" height="6" fill="#131020" />
+                <rect x="77" y="44" width="2" height="2" fill="#FF5B3D" />
+                <rect x="67" y="57" width="5" height="5" fill="#131020" />
+                <rect x="69" y="59" width="1.8" height="1.8" fill="#35E6C9" />
+              </g>
+            </g>
+            <g clip-path="url(#cdHgBottomClip)">
+              <g class="pizza-hg__bottom-fill">
+                <path d="M102 144 L38 144 L70 83 Z" fill="#FF5B3D" />
+                <path d="M99 138 L41 138 L70 85 Z" fill="#FFC93C" opacity="0.9" />
+                <path d="M102 144 L38 144 L42 135 L98 135 Z" fill="#E59A38" />
+                <rect x="38" y="141" width="64" height="3" fill="#FFD670" />
+                <rect x="78" y="121" width="6" height="6" fill="#131020" />
+                <rect x="80" y="123" width="2" height="2" fill="#35E6C9" />
+                <rect x="59" y="116" width="6" height="6" fill="#131020" />
+                <rect x="61" y="118" width="2" height="2" fill="#FF5B3D" />
+                <rect x="68" y="102" width="5" height="5" fill="#131020" />
+                <rect x="69.2" y="103.2" width="1.8" height="1.8" fill="#35E6C9" />
+              </g>
+              <g class="pizza-hg__stream">
+                <rect x="69" y="83" width="2" height="54" fill="#FFC93C" opacity="0.72" />
+                <rect class="pizza-hg__drop pizza-hg__drop--1" x="68" y="84" width="4" height="4" fill="#FFD670" />
+                <rect class="pizza-hg__drop pizza-hg__drop--2" x="68.5" y="84" width="3" height="3" fill="#FF5B3D" />
+                <rect class="pizza-hg__drop pizza-hg__drop--3" x="68" y="84" width="4" height="4" fill="#35E6C9" />
+              </g>
+            </g>
+            <path d="M46 28 C47 47 58 63 66 76" stroke="rgba(255, 255, 255, 0.28)" stroke-width="2" stroke-linecap="round" />
+            <path d="M46 136 C47 117 58 101 66 88" stroke="rgba(255, 255, 255, 0.18)" stroke-width="2" stroke-linecap="round" />
+            <rect x="33" y="20" width="3" height="124" rx="1.5" fill="rgba(229, 184, 92, 0.45)" />
+            <rect x="104" y="20" width="3" height="124" rx="1.5" fill="rgba(229, 184, 92, 0.45)" />
+            <rect x="26" y="10" width="88" height="10" rx="5" fill="url(#cdHgFrameGold)" />
+            <rect x="26" y="144" width="88" height="10" rx="5" fill="url(#cdHgFrameGold)" />
+            <rect x="34" y="13" width="72" height="2" rx="1" fill="#FFF3C4" opacity="0.65" />
+            <rect x="34" y="149" width="72" height="2" rx="1" fill="#FFF3C4" opacity="0.65" />
+          </g>
+        </svg>
+      </div>
+
+      <span class="curtain-eyebrow">COMMUNITY EDITION &bull; PIZZARCADE</span>
+      <h1 class="curtain-title" id="countdownTitle">
+        <span class="curtain-title__top">PIZZARCADE</span>
+        <span class="curtain-title__accent">AWARDS 2026</span>
+      </h1>
+
+      <p class="curtain-subtitle countdown-subtitle">
+        Lo Show dei PizzArcade Awards 2026 si sbloccher&agrave;
+        <strong>gioved&igrave; 10 dicembre dopo le 12:00</strong> (ora italiana).<br />
+        Fino a quel momento puoi gi&agrave; votare la tua schedina per tutte le 19 categorie!
+      </p>
+
+      <div class="countdown-grid" role="timer" aria-live="off" aria-label="Tempo rimanente all'apertura dello show">
+        <div class="countdown-box">
+          <span class="countdown-box__value" id="cdDays">00</span>
+          <span class="countdown-box__label">Giorni</span>
+        </div>
+        <div class="countdown-box">
+          <span class="countdown-box__value" id="cdHours">00</span>
+          <span class="countdown-box__label">Ore</span>
+        </div>
+        <div class="countdown-box">
+          <span class="countdown-box__value" id="cdMinutes">00</span>
+          <span class="countdown-box__label">Minuti</span>
+        </div>
+        <div class="countdown-box countdown-box--seconds">
+          <span class="countdown-box__value" id="cdSeconds">00</span>
+          <span class="countdown-box__label">Secondi</span>
+        </div>
+      </div>
+
+      <div class="curtain-actions">
+        <a href="./vota.html" class="btn btn--gold btn--curtain-play">
+          &#9733; VOTA ORA LA TUA SCHEDINA
+        </a>
+        <a
+          href="https://www.pizzarcade.it/pizzarcade-awards-2026-questanno-la-giuria-siamo-noi/"
+          class="btn btn--outline"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Articolo Ufficiale
+        </a>
+      </div>
+    </div>
+  </div>
+
   <!-- Pre-Show Intro Curtain (Covers awards screen until Play is pressed) -->
   <div
-    class="stage-curtain stage-curtain--intro is-open"
+    class="stage-curtain stage-curtain--intro"
     id="introOverlay"
     role="dialog"
     aria-modal="true"
     aria-labelledby="introTitle"
+    hidden
   >
     <div class="stage-curtain__backdrop" aria-hidden="true">
       <div class="stage-curtain__beam stage-curtain__beam--left"></div>
@@ -190,6 +344,9 @@
               <span class="curtain-play-icon" aria-hidden="true">&#9654;</span>
               <span>PLAY &bull; AVVIA LO SHOW</span>
             </button>
+            <a href="./vota.html" class="btn btn--outline">
+              &#9733; Vota ora
+            </a>
           </div>
 
           <button type="button" class="curtain-audio-pill" id="introAudioBtn">
@@ -296,7 +453,7 @@
   </div>
 
   <!-- Top bar -->
-  <header class="site-header">
+  <header class="site-header" id="siteHeader" hidden>
     <div class="container site-header__inner">
       <div class="brand-lockup">
         <a
@@ -390,6 +547,9 @@
         <button type="button" class="btn btn--ghost" id="resetAllBtn" title="Copri di nuovo tutte le card">
           Reset
         </button>
+        <a class="btn btn--gold" href="./vota.html" title="Vai alla pagina per votare tutte le 19 categorie">
+          &#9733; Vota
+        </a>
         <a
           class="btn btn--outline"
           id="articleLink"
@@ -403,7 +563,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="mainContent" hidden>
     <!-- Hero Showcase -->
     <section class="hero">
       <div class="container hero__grid">
@@ -434,6 +594,9 @@
               <span aria-hidden="true">&#9654;</span>
               <span class="hero-show-btn__label">Avvia lo Show</span>
             </button>
+            <a href="./vota.html" class="btn btn--outline">
+              &#9733; Vota ora
+            </a>
             <a href="#categorie" class="btn btn--ghost">
               Vai alle 19 categorie
               <span aria-hidden="true">&darr;</span>
@@ -504,7 +667,7 @@
     </section>
   </main>
 
-  <footer class="site-footer">
+  <footer class="site-footer" id="siteFooter" hidden>
     <div class="container site-footer__inner">
       <div class="site-footer__brand">
         <img src="./assets/mondopizza.png" alt="Pixel Pizza PizzArcade" width="28" height="28" />
@@ -871,6 +1034,7 @@
   <script defer src="./preshow-clip.js"></script>
   <script defer src="./outro-clip.js"></script>
   <script defer src="./data/winners-fallback.js"></script>
+  <script defer src="./shared-ui.js"></script>
   <script defer src="./app.js"></script>
 </body>
 </html>

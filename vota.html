@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pizzarcade Awards 2026 — Vota i Vincitori</title>
+  <meta
+    name="description"
+    content="Vota i tuoi giochi preferiti nelle 19 categorie ufficiali dei Pizzarcade Awards 2026: quest'anno la giuria siamo noi!"
+  />
+  <meta property="og:title" content="Pizzarcade Awards 2026 — Vota Ora" />
+  <meta
+    property="og:description"
+    content="Scegli il tuo vincitore personale per tutte le 19 categorie dei Pizzarcade Awards 2026."
+  />
+  <meta property="og:image" content="https://awards.pizzarcade.it/assets/hero-awards-2026.jpg" />
+  <meta property="og:url" content="https://awards.pizzarcade.it/vota.html" />
+  <meta property="og:type" content="website" />
+
+  <link rel="icon" type="image/png" href="./assets/favicon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Source+Sans+3:wght@400;600;700&family=Ubuntu:wght@500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="vote-page">
+  <canvas class="winner-modal__confetti vote-confetti" id="voteConfettiCanvas" aria-hidden="true"></canvas>
+
+  <!-- TGA-inspired geometric winged stage backdrop -->
+  <div class="stage-bg" aria-hidden="true">
+    <svg class="stage-bg__echo" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMin slice" fill="none">
+      <path d="M720 40 L1220 480 L720 860 L220 480 Z" stroke="url(#echoGoldVote)" stroke-width="1" stroke-opacity="0.14" />
+      <path d="M720 -40 L1380 480 L720 940 L60 480 Z" stroke="url(#echoGoldVote)" stroke-width="1" stroke-opacity="0.08" />
+      <path d="M120 120 L540 460 L120 820" stroke="#FF5B3D" stroke-width="1" stroke-opacity="0.12" />
+      <path d="M1320 120 L900 460 L1320 820" stroke="#35E6C9" stroke-width="1" stroke-opacity="0.12" />
+      <defs>
+        <linearGradient id="echoGoldVote" x1="0" y1="0" x2="1440" y2="900" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#FFC93C" />
+          <stop offset="0.5" stop-color="#E5B85C" />
+          <stop offset="1" stop-color="#FF5B3D" />
+        </linearGradient>
+      </defs>
+    </svg>
+    <div class="stage-bg__glow stage-bg__glow--gold"></div>
+    <div class="stage-bg__glow stage-bg__glow--coral"></div>
+    <div class="stage-bg__glow stage-bg__glow--cyan"></div>
+  </div>
+
+  <!-- Top bar -->
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <div class="brand-lockup">
+        <a class="pa-logo-link" href="./index.html" aria-label="Torna alla home PizzArcade Awards">
+          <svg
+            class="pa-logo-mark"
+            width="44"
+            height="44"
+            viewBox="0 0 64 64"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            role="img"
+            aria-hidden="true"
+          >
+            <path d="M32 4 L58 54 A 40 40 0 0 1 6 54 Z" fill="#FFC93C" />
+            <path d="M32 12 L52 51 A 33 33 0 0 1 12 51 Z" fill="#FF5B3D" />
+            <rect x="27" y="26" width="7" height="7" fill="#131020" />
+            <rect x="18" y="40" width="7" height="7" fill="#131020" />
+            <rect x="37" y="40" width="7" height="7" fill="#131020" />
+            <rect x="29" y="28" width="2" height="2" fill="#35E6C9" />
+            <rect x="20" y="42" width="2" height="2" fill="#35E6C9" />
+            <rect x="39" y="42" width="2" height="2" fill="#35E6C9" />
+          </svg>
+          <span class="pa-logo-text">
+            <span class="pa-title-a">Pizza</span><span class="pa-title-b">Arcade</span>
+          </span>
+        </a>
+        <span class="brand-divider" aria-hidden="true">//</span>
+        <span class="brand-event-tag">VOTA 2026</span>
+      </div>
+
+      <nav class="header-actions" aria-label="Controlli votazione">
+        <button
+          type="button"
+          class="btn btn--ghost btn--icon"
+          id="voteMuteBtn"
+          aria-pressed="false"
+          aria-label="Disattiva effetti sonori"
+          title="Attiva / Disattiva suoni selezione"
+        >
+          <svg class="icon-sound-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <svg class="icon-sound-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
+        </button>
+
+        <div class="reveal-progress" aria-live="polite">
+          <span class="reveal-progress__dot" id="voteProgressDot" aria-hidden="true"></span>
+          <span id="voteCountText">0 / 19 VOTATE</span>
+        </div>
+
+        <button type="button" class="btn btn--ghost" id="voteResetBtn" title="Cancella le tue scelte correnti">
+          Reset
+        </button>
+
+        <a class="btn btn--outline" href="./index.html">
+          &larr; Torna alla Home
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="vote-main">
+    <div class="container">
+      <!-- Hero + Nickname -->
+      <section class="vote-hero" id="voteHero">
+        <div class="vote-hero__content">
+          <span class="eyebrow">
+            <svg class="eyebrow__wing" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" />
+            </svg>
+            SCHEDINA UFFICIALE COMMUNITY &bull; 19 CATEGORIE
+          </span>
+
+          <h1 class="vote-hero__title">
+            <span class="hero__title-top">DECIDIAMO NOI</span>
+            <span class="hero__title-accent">CHI VINCE!</span>
+          </h1>
+
+          <p class="vote-hero__subtitle">
+            Quest'anno non si indovina la giuria: scegli il tuo vincitore personale per tutte le 19 categorie.
+            La schedina viene registrata direttamente sul Google Form ufficiale del contest.
+          </p>
+        </div>
+
+        <div class="vote-nickname-card" id="nicknameCard">
+          <div class="vote-nickname-card__head">
+            <label class="vote-nickname-card__label" for="voterNickname">
+              IL TUO NOME / NICKNAME <span class="vote-required" aria-hidden="true">*</span>
+            </label>
+            <span class="vote-nickname-card__badge">OBBLIGATORIO</span>
+          </div>
+          <input
+            type="text"
+            class="vote-nickname-card__input"
+            id="voterNickname"
+            name="nickname"
+            maxlength="80"
+            autocomplete="nickname"
+            placeholder="Es. Ciro, Marco89, PixelKing..."
+            required
+          />
+          <p class="vote-nickname-card__hint" id="nicknameHint">
+            Verrà usato per identificare la tua schedina nei risultati della community.
+          </p>
+          <p class="vote-nickname-card__error" id="nicknameError" hidden>
+            Inserisci il tuo nome o nickname prima di inviare i voti.
+          </p>
+        </div>
+      </section>
+
+      <!-- Quick Category Jump Bar -->
+      <nav class="vote-jump-wrap" aria-label="Salta rapidamente a una categoria">
+        <div class="vote-jump-head">
+          <span>SALTO RAPIDO CATEGORIE</span>
+          <a
+            class="vote-original-link"
+            id="originalFormLink"
+            href="https://docs.google.com/forms/d/e/1FAIpQLSeUMi0essj48F8PTtYiCngQq3d880vdKzmCzWnuWuYJpVoPnA/viewform"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Apri Google Form originale &#8599;
+          </a>
+        </div>
+        <div class="vote-jump-grid" id="voteJumpNav"></div>
+      </nav>
+
+      <!-- Voting Ballot Form -->
+      <form id="voteBallotForm" novalidate>
+        <div class="vote-categories" id="voteCategoriesList">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div class="load-error" id="voteLoadError" hidden>
+          <p>Impossibile caricare le categorie. Se stai aprendo il file via <code>file://</code>, assicurati che <code>data/winners-fallback.js</code> sia presente oppure avvia un server locale.</p>
+        </div>
+      </form>
+
+      <!-- Success Receipt (Shown after successful submission) -->
+      <section class="vote-success" id="voteSuccessSection" hidden aria-live="polite">
+        <div class="vote-success__card">
+          <div class="vote-success__badge">
+            <span aria-hidden="true">&#10003;</span>
+            <span>VOTI REGISTRATI!</span>
+          </div>
+          <h2 class="vote-success__title">Grazie <span id="receiptNickname">giocatore</span>!</h2>
+          <p class="vote-success__desc">
+            La tua schedina con tutte le 19 preferenze è stata inviata al Google Form ufficiale dei PizzArcade Awards 2026.
+          </p>
+
+          <div class="vote-success__actions">
+            <button type="button" class="btn btn--gold" id="copyBallotBtn">
+              Copia i miei voti
+            </button>
+            <button type="button" class="btn btn--ghost" id="voteAgainBtn">
+              Invia un'altra schedina
+            </button>
+            <a class="btn btn--outline" href="./index.html">
+              Torna alla Home &rarr;
+            </a>
+          </div>
+          <p class="vote-copy-toast" id="copyToast" hidden>Schedina copiata negli appunti!</p>
+
+          <div class="vote-receipt-list" id="voteReceiptList"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Sticky Submit Dock -->
+  <div class="vote-dock" id="voteDock">
+    <div class="container vote-dock__inner">
+      <div class="vote-dock__meta">
+        <div class="vote-dock__top">
+          <strong id="dockSummaryText">Completa tutte le 19 categorie e inserisci il nickname</strong>
+          <span class="vote-dock__percent" id="dockPercentText">0%</span>
+        </div>
+        <div class="vote-dock__track" aria-hidden="true">
+          <div class="vote-dock__fill" id="dockProgressFill"></div>
+        </div>
+        <p class="vote-dock__error" id="voteSubmitError" hidden></p>
+      </div>
+
+      <button type="button" class="btn btn--gold vote-dock__submit" id="submitBallotBtn">
+        Completa i voti (mancano 19)
+      </button>
+    </div>
+  </div>
+
+  <footer class="site-footer vote-footer">
+    <div class="container site-footer__inner">
+      <div class="site-footer__brand">
+        <img src="./assets/mondopizza.png" alt="Pixel Pizza PizzArcade" width="28" height="28" />
+        <div>
+          <strong>PizzArcade Awards 2026</strong>
+          <span>Qui videogiocare ha più gusto</span>
+        </div>
+      </div>
+      <div class="site-footer__links">
+        <a href="./index.html">Home &amp; Risultati</a>
+        <span aria-hidden="true">&bull;</span>
+        <a href="https://www.pizzarcade.it/" target="_blank" rel="noopener noreferrer">pizzarcade.it</a>
+      </div>
+    </div>
+  </footer>
+
+  <script defer src="./audio.js"></script>
+  <script defer src="./data/winners-fallback.js"></script>
+  <script defer src="./shared-ui.js"></script>
+  <script defer src="./vote.js"></script>
+</body>
+</html>
