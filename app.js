@@ -1,8 +1,18 @@
-import { ShowAudioEngine } from './audio.js';
+(() => {
+  'use strict';
 
-const STORAGE_KEY = 'pizzarcade_awards_2026_revealed_v1';
-const DATA_URL = './data/winners.json';
-const audioEngine = new ShowAudioEngine();
+  const {
+    ShowAudioEngine,
+    PreShowClipPlayer,
+    PostShowClipPlayer,
+    STORY_DURATION_SEC,
+    OUTRO_DURATION_SEC,
+    FALLBACK_DATA
+  } = window.PizzArcade || {};
+
+  const STORAGE_KEY = 'pizzarcade_awards_2026_revealed_v1';
+  const DATA_URL = './data/winners.json';
+  const audioEngine = new ShowAudioEngine();
 
 const ICONS = {
   trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a1 1 0 0 0-1 1v1a3 3 0 0 0 3 3h1M17 6h3a1 1 0 0 1 1 1v1a3 3 0 0 1-3 3h-1"/>',
@@ -43,6 +53,10 @@ const state = {
   isOutroOpen: false,
   introTransitionTimer: null,
   outroTransitionTimer: null,
+  clipPlayer: null,
+  outroClipPlayer: null,
+  isScrubbingClip: false,
+  isScrubbingOutroClip: false,
   particleFrames: {
     intro: null,
     outro: null
@@ -53,6 +67,9 @@ const dom = {
   cardsGrid: document.getElementById('cardsGrid'),
   categoriesSection: document.getElementById('categorie'),
   loadError: document.getElementById('loadError'),
+  loadErrorText: document.getElementById('loadErrorText'),
+  manualJsonBtn: document.getElementById('manualJsonBtn'),
+  manualJsonInput: document.getElementById('manualJsonInput'),
   revealCountText: document.getElementById('revealCountText'),
   showToggleBtn: document.getElementById('showToggleBtn'),
   heroShowBtn: document.getElementById('heroShowBtn'),
@@ -92,6 +109,14 @@ const dom = {
   introAudioBtn: document.getElementById('introAudioBtn'),
   introAudioStatusText: document.getElementById('introAudioStatusText'),
   introParticlesCanvas: document.getElementById('introParticlesCanvas'),
+  introClipCanvas: document.getElementById('introClipCanvas'),
+  introClipSceneBadge: document.getElementById('introClipSceneBadge'),
+  introClipCaptionsBtn: document.getElementById('introClipCaptionsBtn'),
+  introClipRestartBtn: document.getElementById('introClipRestartBtn'),
+  introClipExpandBtn: document.getElementById('introClipExpandBtn'),
+  introClipSoundPrompt: document.getElementById('introClipSoundPrompt'),
+  introClipScrubber: document.getElementById('introClipScrubber'),
+  introClipTimeText: document.getElementById('introClipTimeText'),
   outroOverlay: document.getElementById('outroOverlay'),
   outroMuteBtn: document.getElementById('outroMuteBtn'),
   outroAudioBtn: document.getElementById('outroAudioBtn'),
@@ -101,7 +126,15 @@ const dom = {
   outroGotyCard: document.getElementById('outroGotyCard'),
   outroGotyWinnerName: document.getElementById('outroGotyWinnerName'),
   outroGotyWinnerVotes: document.getElementById('outroGotyWinnerVotes'),
-  outroParticlesCanvas: document.getElementById('outroParticlesCanvas')
+  outroParticlesCanvas: document.getElementById('outroParticlesCanvas'),
+  outroClipCanvas: document.getElementById('outroClipCanvas'),
+  outroClipSceneBadge: document.getElementById('outroClipSceneBadge'),
+  outroClipCaptionsBtn: document.getElementById('outroClipCaptionsBtn'),
+  outroClipRestartBtn: document.getElementById('outroClipRestartBtn'),
+  outroClipExpandBtn: document.getElementById('outroClipExpandBtn'),
+  outroClipSoundPrompt: document.getElementById('outroClipSoundPrompt'),
+  outroClipScrubber: document.getElementById('outroClipScrubber'),
+  outroClipTimeText: document.getElementById('outroClipTimeText')
 };
 
 function loadRevealedSet() {
@@ -161,6 +194,13 @@ function getInitials(title) {
 function formatVotesText(votes) {
   if (typeof votes !== 'number' || Number.isNaN(votes)) return '— VOTI';
   return votes === 1 ? '1 VOTO' : `${votes} VOTI`;
+}
+
+function formatClipTime(seconds) {
+  const safe = Math.max(0, Math.floor(Number(seconds) || 0));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${mins}:${String(secs).padStart(2, '0')}`;
 }
 
 function updateProgressUI() {
@@ -899,6 +939,12 @@ function updateCurtainAudioUI() {
     }
   }
 
+  if (dom.introClipSoundPrompt) {
+    const needsSoundPrompt =
+      state.isIntroOpen && (muted || audioEngine.introBlocked || !audioEngine.isIntroActive);
+    dom.introClipSoundPrompt.hidden = !needsSoundPrompt;
+  }
+
   if (dom.outroAudioBtn && dom.outroAudioStatusText) {
     const playing = audioEngine.isOutroStreamRunning && !muted;
     const blocked = audioEngine.outroBlocked && !muted;
@@ -915,6 +961,12 @@ function updateCurtainAudioUI() {
     } else {
       dom.outroAudioStatusText.textContent = 'Avvio musica Post-Show...';
     }
+  }
+
+  if (dom.outroClipSoundPrompt) {
+    const needsOutroSoundPrompt =
+      state.isOutroOpen && (muted || audioEngine.outroBlocked || !audioEngine.isOutroActive);
+    dom.outroClipSoundPrompt.hidden = !needsOutroSoundPrompt;
   }
 }
 
@@ -958,8 +1010,12 @@ function playShowFromIntro() {
   audioEngine.stopIntro();
   audioEngine.startShow();
 
+  if (state.clipPlayer) {
+    state.clipPlayer.stop();
+  }
+
   if (dom.introOverlay) {
-    dom.introOverlay.classList.remove('is-open');
+    dom.introOverlay.classList.remove('is-open', 'is-clip-expanded');
     dom.introOverlay.classList.add('is-leaving');
   }
   document.body.classList.remove('curtain-open');
@@ -1024,19 +1080,26 @@ function openOutroCurtain() {
   if (dom.outroOverlay) {
     dom.outroOverlay.hidden = false;
     dom.outroOverlay.classList.remove('is-leaving');
+    void dom.outroOverlay.offsetWidth;
   }
   document.body.classList.add('curtain-open');
   startCurtainParticles('outro');
 
   audioEngine.startOutro();
+  if (state.outroClipPlayer) {
+    state.outroClipPlayer.seekFallback(0);
+    state.outroClipPlayer.start();
+  }
 
   requestAnimationFrame(() => {
-    if (dom.outroOverlay) {
-      dom.outroOverlay.classList.add('is-open');
-    }
-    if (dom.outroBackBtn) {
-      dom.outroBackBtn.focus({ preventScroll: true });
-    }
+    requestAnimationFrame(() => {
+      if (dom.outroOverlay && state.isOutroOpen) {
+        dom.outroOverlay.classList.add('is-open');
+      }
+      if (dom.outroBackBtn) {
+        dom.outroBackBtn.focus({ preventScroll: true });
+      }
+    });
   });
 
   updateShowUI();
@@ -1052,9 +1115,12 @@ function closeOutroCurtain() {
   }
 
   audioEngine.stopOutro();
+  if (state.outroClipPlayer) {
+    state.outroClipPlayer.stop();
+  }
 
   if (dom.outroOverlay) {
-    dom.outroOverlay.classList.remove('is-open');
+    dom.outroOverlay.classList.remove('is-open', 'is-clip-expanded');
     dom.outroOverlay.classList.add('is-leaving');
   }
   document.body.classList.remove('curtain-open');
@@ -1156,17 +1222,146 @@ function bindEvents() {
     });
   }
 
-  if (dom.introOverlay) {
-    const unlockIntroAudio = (event) => {
-      if (!state.isIntroOpen) return;
-      const target = event.target;
-      if (target instanceof Element && target.closest('button, a')) return;
-      if (audioEngine.introBlocked || (!audioEngine.isIntroStreamRunning && !audioEngine.isMuted)) {
-        audioEngine.startIntro();
+  const bindClipControls = ({
+    overlay,
+    isOpen,
+    canvas,
+    soundPrompt,
+    restartBtn,
+    captionsBtn,
+    expandBtn,
+    scrubber,
+    timeText,
+    defaultDuration,
+    getPlayer,
+    getScrubbing,
+    setScrubbing,
+    isStreamRunning,
+    isBlocked,
+    startStream,
+    seekStream
+  }) => {
+    if (overlay) {
+      overlay.addEventListener('click', (event) => {
+        if (!isOpen()) return;
+        const target = event.target;
+        if (target instanceof Element && target.closest('button, a, input')) return;
+        if (isBlocked() || (!isStreamRunning() && !audioEngine.isMuted)) {
+          startStream();
+        }
+      });
+    }
+
+    const startWithSound = () => {
+      if (audioEngine.isMuted) {
+        audioEngine.setMuted(false);
       }
+      if (!isStreamRunning()) {
+        startStream();
+      }
+      updateShowUI();
     };
-    dom.introOverlay.addEventListener('click', unlockIntroAudio);
-  }
+
+    if (soundPrompt) {
+      soundPrompt.addEventListener('click', startWithSound);
+    }
+
+    if (canvas) {
+      canvas.addEventListener('click', () => {
+        if (audioEngine.isMuted || isBlocked() || !isStreamRunning()) {
+          startWithSound();
+        }
+      });
+    }
+
+    if (restartBtn) {
+      restartBtn.addEventListener('click', () => {
+        seekStream(0);
+        const player = getPlayer();
+        if (player) player.seekFallback(0);
+        if (!isStreamRunning() && !audioEngine.isMuted) {
+          startStream();
+        }
+        updateShowUI();
+      });
+    }
+
+    if (captionsBtn) {
+      captionsBtn.addEventListener('click', () => {
+        const next = !captionsBtn.classList.contains('is-active');
+        captionsBtn.classList.toggle('is-active', next);
+        captionsBtn.setAttribute('aria-pressed', String(next));
+        const player = getPlayer();
+        if (player) player.setCaptionsEnabled(next);
+      });
+    }
+
+    if (expandBtn && overlay) {
+      expandBtn.addEventListener('click', () => {
+        const expanded = overlay.classList.toggle('is-clip-expanded');
+        expandBtn.classList.toggle('is-active', expanded);
+        expandBtn.setAttribute('aria-pressed', String(expanded));
+        overlay.scrollTop = 0;
+      });
+    }
+
+    if (scrubber) {
+      scrubber.addEventListener('input', () => {
+        setScrubbing(true);
+        const targetSec = Number(scrubber.value) || 0;
+        seekStream(targetSec);
+        const player = getPlayer();
+        if (player) player.seekFallback(targetSec);
+        if (timeText) {
+          const dur = Number(scrubber.max) || defaultDuration;
+          timeText.textContent = `${formatClipTime(targetSec)} / ${formatClipTime(dur)}`;
+        }
+      });
+      const finishScrub = () => setScrubbing(false);
+      scrubber.addEventListener('change', finishScrub);
+      scrubber.addEventListener('pointerup', finishScrub);
+    }
+  };
+
+  bindClipControls({
+    overlay: dom.introOverlay,
+    isOpen: () => state.isIntroOpen,
+    canvas: dom.introClipCanvas,
+    soundPrompt: dom.introClipSoundPrompt,
+    restartBtn: dom.introClipRestartBtn,
+    captionsBtn: dom.introClipCaptionsBtn,
+    expandBtn: dom.introClipExpandBtn,
+    scrubber: dom.introClipScrubber,
+    timeText: dom.introClipTimeText,
+    defaultDuration: STORY_DURATION_SEC || 168.048,
+    getPlayer: () => state.clipPlayer,
+    getScrubbing: () => state.isScrubbingClip,
+    setScrubbing: (v) => { state.isScrubbingClip = v; },
+    isStreamRunning: () => audioEngine.isIntroStreamRunning,
+    isBlocked: () => audioEngine.introBlocked,
+    startStream: () => audioEngine.startIntro(),
+    seekStream: (s) => audioEngine.seekIntro(s)
+  });
+
+  bindClipControls({
+    overlay: dom.outroOverlay,
+    isOpen: () => state.isOutroOpen,
+    canvas: dom.outroClipCanvas,
+    soundPrompt: dom.outroClipSoundPrompt,
+    restartBtn: dom.outroClipRestartBtn,
+    captionsBtn: dom.outroClipCaptionsBtn,
+    expandBtn: dom.outroClipExpandBtn,
+    scrubber: dom.outroClipScrubber,
+    timeText: dom.outroClipTimeText,
+    defaultDuration: OUTRO_DURATION_SEC || 158.448,
+    getPlayer: () => state.outroClipPlayer,
+    getScrubbing: () => state.isScrubbingOutroClip,
+    setScrubbing: (v) => { state.isScrubbingOutroClip = v; },
+    isStreamRunning: () => audioEngine.isOutroStreamRunning,
+    isBlocked: () => audioEngine.outroBlocked,
+    startStream: () => audioEngine.startOutro(),
+    seekStream: (s) => audioEngine.seekOutro(s)
+  });
 
   [dom.headerConcludeBtn, dom.bannerConcludeBtn, dom.modalConcludeBtn].forEach((btn) => {
     if (btn) {
@@ -1209,17 +1404,135 @@ function bindEvents() {
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !dom.modal.hidden) {
       closeWinnerModal();
+    } else if (
+      event.key === 'Escape' &&
+      state.isIntroOpen &&
+      dom.introOverlay?.classList.contains('is-clip-expanded')
+    ) {
+      dom.introOverlay.classList.remove('is-clip-expanded');
+      if (dom.introClipExpandBtn) {
+        dom.introClipExpandBtn.classList.remove('is-active');
+        dom.introClipExpandBtn.setAttribute('aria-pressed', 'false');
+      }
+    } else if (
+      event.key === 'Escape' &&
+      state.isOutroOpen &&
+      dom.outroOverlay?.classList.contains('is-clip-expanded')
+    ) {
+      dom.outroOverlay.classList.remove('is-clip-expanded');
+      if (dom.outroClipExpandBtn) {
+        dom.outroClipExpandBtn.classList.remove('is-active');
+        dom.outroClipExpandBtn.setAttribute('aria-pressed', 'false');
+      }
     }
   });
 
   dom.revealAllBtn.addEventListener('click', revealAllCards);
   dom.resetAllBtn.addEventListener('click', resetAllCards);
+
+  if (dom.manualJsonBtn && dom.manualJsonInput) {
+    dom.manualJsonBtn.addEventListener('click', () => {
+      dom.manualJsonInput.click();
+    });
+    dom.manualJsonInput.addEventListener('change', async () => {
+      const file = dom.manualJsonInput.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        applyWinnersPayload(parsed);
+        dom.loadError.hidden = true;
+        dom.loadError.classList.remove('is-fallback');
+      } catch (err) {
+        console.error('JSON selezionato non valido:', err);
+        if (dom.loadErrorText) {
+          dom.loadErrorText.textContent = 'Il file selezionato non è un JSON valido di winners.json.';
+        }
+        dom.loadError.classList.remove('is-fallback');
+        dom.loadError.hidden = false;
+      }
+      dom.manualJsonInput.value = '';
+    });
+  }
+}
+
+function applyWinnersPayload(payload) {
+  state.categories = Array.isArray(payload.categories) ? payload.categories : [];
+  dom.demoPill.hidden = !payload.isDemo;
+
+  if (payload.event?.announcementNote) {
+    dom.announcementNote.textContent = payload.event.announcementNote;
+  }
+  if (payload.event?.articleUrl) {
+    dom.articleLink.href = payload.event.articleUrl;
+    if (dom.outroArticleLink) {
+      dom.outroArticleLink.href = payload.event.articleUrl;
+    }
+  }
+  audioEngine.setIntroAudioUrl(payload.event?.introAudio || '');
+  audioEngine.setShowAudioUrl(payload.event?.showAudio || '');
+  audioEngine.setOutroAudioUrl(payload.event?.outroAudio || '');
+
+  if (state.isIntroOpen && audioEngine.isIntroActive && !audioEngine.introBlocked) {
+    audioEngine.startIntro();
+  }
+
+  const fragment = document.createDocumentFragment();
+  state.categories.forEach((category) => {
+    fragment.appendChild(createCategoryCard(category));
+  });
+  dom.cardsGrid.innerHTML = '';
+  dom.cardsGrid.appendChild(fragment);
+
+  updateProgressUI();
+  updateConcludeUI();
 }
 
 async function init() {
   audioEngine.setStateChangeHandler(updateShowUI);
   bindEvents();
   startCurtainParticles('intro');
+  if (dom.introClipCanvas && PreShowClipPlayer) {
+    state.clipPlayer = new PreShowClipPlayer({
+      canvas: dom.introClipCanvas,
+      getTimeState: () => audioEngine.getIntroPlaybackState(),
+      onUpdate: ({ currentTime, duration, sceneLabel }) => {
+        if (dom.introClipSceneBadge && sceneLabel) {
+          dom.introClipSceneBadge.textContent = sceneLabel;
+        }
+        const dur = duration > 0 ? duration : STORY_DURATION_SEC;
+        if (dom.introClipScrubber && !state.isScrubbingClip) {
+          dom.introClipScrubber.max = String(Math.floor(dur));
+          dom.introClipScrubber.value = String(currentTime);
+        }
+        if (dom.introClipTimeText) {
+          dom.introClipTimeText.textContent = `${formatClipTime(currentTime)} / ${formatClipTime(dur)}`;
+        }
+      }
+    });
+    state.clipPlayer.setReducedMotion(prefersReducedMotion());
+    state.clipPlayer.start();
+  }
+  if (dom.outroClipCanvas && PostShowClipPlayer) {
+    state.outroClipPlayer = new PostShowClipPlayer({
+      canvas: dom.outroClipCanvas,
+      getTimeState: () => audioEngine.getOutroPlaybackState(),
+      onUpdate: ({ currentTime, duration, sceneLabel }) => {
+        if (dom.outroClipSceneBadge && sceneLabel) {
+          dom.outroClipSceneBadge.textContent = sceneLabel;
+        }
+        const dur = duration > 0 ? duration : OUTRO_DURATION_SEC;
+        if (dom.outroClipScrubber && !state.isScrubbingOutroClip) {
+          dom.outroClipScrubber.max = String(Math.floor(dur));
+          dom.outroClipScrubber.value = String(currentTime);
+        }
+        if (dom.outroClipTimeText) {
+          dom.outroClipTimeText.textContent = `${formatClipTime(currentTime)} / ${formatClipTime(dur)}`;
+        }
+      }
+    });
+    state.outroClipPlayer.setReducedMotion(prefersReducedMotion());
+  }
   audioEngine.startIntro();
   updateShowUI();
 
@@ -1227,40 +1540,23 @@ async function init() {
     const response = await fetch(DATA_URL, { cache: 'no-store' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const payload = await response.json();
-
-    state.categories = Array.isArray(payload.categories) ? payload.categories : [];
-    dom.demoPill.hidden = !payload.isDemo;
-
-    if (payload.event?.announcementNote) {
-      dom.announcementNote.textContent = payload.event.announcementNote;
-    }
-    if (payload.event?.articleUrl) {
-      dom.articleLink.href = payload.event.articleUrl;
-      if (dom.outroArticleLink) {
-        dom.outroArticleLink.href = payload.event.articleUrl;
-      }
-    }
-    audioEngine.setIntroAudioUrl(payload.event?.introAudio || '');
-    audioEngine.setShowAudioUrl(payload.event?.showAudio || '');
-    audioEngine.setOutroAudioUrl(payload.event?.outroAudio || '');
-
-    if (state.isIntroOpen && audioEngine.isIntroActive && !audioEngine.introBlocked) {
-      audioEngine.startIntro();
-    }
-
-    const fragment = document.createDocumentFragment();
-    state.categories.forEach((category) => {
-      fragment.appendChild(createCategoryCard(category));
-    });
-    dom.cardsGrid.innerHTML = '';
-    dom.cardsGrid.appendChild(fragment);
-
-    updateProgressUI();
-    updateConcludeUI();
+    applyWinnersPayload(payload);
   } catch (err) {
+    if (window.location.protocol === 'file:' && FALLBACK_DATA) {
+      applyWinnersPayload(FALLBACK_DATA);
+      dom.loadError.classList.add('is-fallback');
+      if (dom.loadErrorText) {
+        dom.loadErrorText.innerHTML =
+          'Apertura diretta via <code>file://</code>: stai visualizzando i dati locali di fallback. Per leggere le modifiche a <code>data/winners.json</code> avvia un piccolo server locale (es. <code>npx serve</code>) oppure carica qui il file JSON.';
+      }
+      dom.loadError.hidden = false;
+      return;
+    }
     console.error('Errore nel caricamento di winners.json:', err);
+    dom.loadError.classList.remove('is-fallback');
     dom.loadError.hidden = false;
   }
 }
 
-init();
+  init();
+})();

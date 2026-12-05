@@ -72,126 +72,206 @@
       </button>
     </div>
 
-    <div class="stage-curtain__center">
-      <div class="pizza-hourglass" aria-hidden="true">
-        <span class="pizza-hourglass__halo"></span>
-        <span class="pizza-hourglass__ring"></span>
-        <svg class="pizza-hourglass__svg" viewBox="0 0 140 164" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <clipPath id="hgTopClip">
-              <path d="M40 22 L100 22 C100 50 74 68 72 80 L68 80 C66 68 40 50 40 22 Z" />
-            </clipPath>
-            <clipPath id="hgBottomClip">
-              <path d="M40 142 L100 142 C100 114 74 96 72 84 L68 84 C66 96 40 114 40 142 Z" />
-            </clipPath>
-            <linearGradient id="hgFrameGold" x1="28" y1="10" x2="112" y2="154" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#FFD670" />
-              <stop offset="0.5" stop-color="#E5B85C" />
-              <stop offset="1" stop-color="#FF5B3D" />
-            </linearGradient>
-            <linearGradient id="hgGlassFill" x1="70" y1="20" x2="70" y2="144" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#2B2145" stop-opacity="0.72" />
-              <stop offset="0.5" stop-color="#141022" stop-opacity="0.88" />
-              <stop offset="1" stop-color="#2B2145" stop-opacity="0.72" />
-            </linearGradient>
-          </defs>
+    <div class="stage-curtain__center stage-curtain__center--preshow">
+      <div class="preshow-stage">
+        <div class="preshow-info">
+          <div class="preshow-info__brand">
+            <div class="pizza-hourglass" aria-hidden="true">
+              <span class="pizza-hourglass__halo"></span>
+              <span class="pizza-hourglass__ring"></span>
+              <svg class="pizza-hourglass__svg" viewBox="0 0 140 164" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <clipPath id="hgTopClip">
+                    <path d="M40 22 L100 22 C100 50 74 68 72 80 L68 80 C66 68 40 50 40 22 Z" />
+                  </clipPath>
+                  <clipPath id="hgBottomClip">
+                    <path d="M40 142 L100 142 C100 114 74 96 72 84 L68 84 C66 96 40 114 40 142 Z" />
+                  </clipPath>
+                  <linearGradient id="hgFrameGold" x1="28" y1="10" x2="112" y2="154" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#FFD670" />
+                    <stop offset="0.5" stop-color="#E5B85C" />
+                    <stop offset="1" stop-color="#FF5B3D" />
+                  </linearGradient>
+                  <linearGradient id="hgGlassFill" x1="70" y1="20" x2="70" y2="144" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#2B2145" stop-opacity="0.72" />
+                    <stop offset="0.5" stop-color="#141022" stop-opacity="0.88" />
+                    <stop offset="1" stop-color="#2B2145" stop-opacity="0.72" />
+                  </linearGradient>
+                </defs>
 
-          <g class="pizza-hg__spinner">
-            <!-- Glass silhouette -->
-            <path
-              d="M38 20 L102 20 C102 51 75 70 73 82 C75 94 102 113 102 144 L38 144 C38 113 65 94 67 82 C65 70 38 51 38 20 Z"
-              fill="url(#hgGlassFill)"
-              stroke="rgba(255, 214, 112, 0.52)"
-              stroke-width="2"
-            />
+                <g class="pizza-hg__spinner">
+                  <!-- Glass silhouette -->
+                  <path
+                    d="M38 20 L102 20 C102 51 75 70 73 82 C75 94 102 113 102 144 L38 144 C38 113 65 94 67 82 C65 70 38 51 38 20 Z"
+                    fill="url(#hgGlassFill)"
+                    stroke="rgba(255, 214, 112, 0.52)"
+                    stroke-width="2"
+                  />
 
-            <!-- Top Pizza Slice (drains downward into waist) -->
-            <g clip-path="url(#hgTopClip)">
-              <g class="pizza-hg__top-fill">
-                <path d="M38 20 L102 20 L70 81 Z" fill="#FF5B3D" />
-                <path d="M41 26 L99 26 L70 79 Z" fill="#FFC93C" opacity="0.9" />
-                <path d="M38 20 L102 20 L98 29 L42 29 Z" fill="#E59A38" />
-                <rect x="38" y="20" width="64" height="3" fill="#FFD670" />
-                <!-- Pixel pepperoni & neon cheese highlights -->
-                <rect x="56" y="37" width="6" height="6" fill="#131020" />
-                <rect x="58" y="39" width="2" height="2" fill="#35E6C9" />
-                <rect x="75" y="42" width="6" height="6" fill="#131020" />
-                <rect x="77" y="44" width="2" height="2" fill="#FF5B3D" />
-                <rect x="67" y="57" width="5" height="5" fill="#131020" />
-                <rect x="69" y="59" width="1.8" height="1.8" fill="#35E6C9" />
-              </g>
-            </g>
+                  <!-- Top Pizza Slice (drains downward into waist) -->
+                  <g clip-path="url(#hgTopClip)">
+                    <g class="pizza-hg__top-fill">
+                      <path d="M38 20 L102 20 L70 81 Z" fill="#FF5B3D" />
+                      <path d="M41 26 L99 26 L70 79 Z" fill="#FFC93C" opacity="0.9" />
+                      <path d="M38 20 L102 20 L98 29 L42 29 Z" fill="#E59A38" />
+                      <rect x="38" y="20" width="64" height="3" fill="#FFD670" />
+                      <!-- Pixel pepperoni & neon cheese highlights -->
+                      <rect x="56" y="37" width="6" height="6" fill="#131020" />
+                      <rect x="58" y="39" width="2" height="2" fill="#35E6C9" />
+                      <rect x="75" y="42" width="6" height="6" fill="#131020" />
+                      <rect x="77" y="44" width="2" height="2" fill="#FF5B3D" />
+                      <rect x="67" y="57" width="5" height="5" fill="#131020" />
+                      <rect x="69" y="59" width="1.8" height="1.8" fill="#35E6C9" />
+                    </g>
+                  </g>
 
-            <!-- Bottom Pizza Slice (fills upward from crust) -->
-            <g clip-path="url(#hgBottomClip)">
-              <g class="pizza-hg__bottom-fill">
-                <path d="M102 144 L38 144 L70 83 Z" fill="#FF5B3D" />
-                <path d="M99 138 L41 138 L70 85 Z" fill="#FFC93C" opacity="0.9" />
-                <path d="M102 144 L38 144 L42 135 L98 135 Z" fill="#E59A38" />
-                <rect x="38" y="141" width="64" height="3" fill="#FFD670" />
-                <!-- Exact 180-deg symmetric pixel pepperoni -->
-                <rect x="78" y="121" width="6" height="6" fill="#131020" />
-                <rect x="80" y="123" width="2" height="2" fill="#35E6C9" />
-                <rect x="59" y="116" width="6" height="6" fill="#131020" />
-                <rect x="61" y="118" width="2" height="2" fill="#FF5B3D" />
-                <rect x="68" y="102" width="5" height="5" fill="#131020" />
-                <rect x="69.2" y="103.2" width="1.8" height="1.8" fill="#35E6C9" />
-              </g>
+                  <!-- Bottom Pizza Slice (fills upward from crust) -->
+                  <g clip-path="url(#hgBottomClip)">
+                    <g class="pizza-hg__bottom-fill">
+                      <path d="M102 144 L38 144 L70 83 Z" fill="#FF5B3D" />
+                      <path d="M99 138 L41 138 L70 85 Z" fill="#FFC93C" opacity="0.9" />
+                      <path d="M102 144 L38 144 L42 135 L98 135 Z" fill="#E59A38" />
+                      <rect x="38" y="141" width="64" height="3" fill="#FFD670" />
+                      <!-- Exact 180-deg symmetric pixel pepperoni -->
+                      <rect x="78" y="121" width="6" height="6" fill="#131020" />
+                      <rect x="80" y="123" width="2" height="2" fill="#35E6C9" />
+                      <rect x="59" y="116" width="6" height="6" fill="#131020" />
+                      <rect x="61" y="118" width="2" height="2" fill="#FF5B3D" />
+                      <rect x="68" y="102" width="5" height="5" fill="#131020" />
+                      <rect x="69.2" y="103.2" width="1.8" height="1.8" fill="#35E6C9" />
+                    </g>
 
-              <!-- Falling melted cheese / pixel crumb stream through center waist -->
-              <g class="pizza-hg__stream">
-                <rect x="69" y="83" width="2" height="54" fill="#FFC93C" opacity="0.72" />
-                <rect class="pizza-hg__drop pizza-hg__drop--1" x="68" y="84" width="4" height="4" fill="#FFD670" />
-                <rect class="pizza-hg__drop pizza-hg__drop--2" x="68.5" y="84" width="3" height="3" fill="#FF5B3D" />
-                <rect class="pizza-hg__drop pizza-hg__drop--3" x="68" y="84" width="4" height="4" fill="#35E6C9" />
-              </g>
-            </g>
+                    <!-- Falling melted cheese / pixel crumb stream through center waist -->
+                    <g class="pizza-hg__stream">
+                      <rect x="69" y="83" width="2" height="54" fill="#FFC93C" opacity="0.72" />
+                      <rect class="pizza-hg__drop pizza-hg__drop--1" x="68" y="84" width="4" height="4" fill="#FFD670" />
+                      <rect class="pizza-hg__drop pizza-hg__drop--2" x="68.5" y="84" width="3" height="3" fill="#FF5B3D" />
+                      <rect class="pizza-hg__drop pizza-hg__drop--3" x="68" y="84" width="4" height="4" fill="#35E6C9" />
+                    </g>
+                  </g>
 
-            <!-- Glass highlight & waist glint -->
-            <path d="M46 28 C47 47 58 63 66 76" stroke="rgba(255, 255, 255, 0.28)" stroke-width="2" stroke-linecap="round" />
-            <path d="M46 136 C47 117 58 101 66 88" stroke="rgba(255, 255, 255, 0.18)" stroke-width="2" stroke-linecap="round" />
+                  <!-- Glass highlight & waist glint -->
+                  <path d="M46 28 C47 47 58 63 66 76" stroke="rgba(255, 255, 255, 0.28)" stroke-width="2" stroke-linecap="round" />
+                  <path d="M46 136 C47 117 58 101 66 88" stroke="rgba(255, 255, 255, 0.18)" stroke-width="2" stroke-linecap="round" />
 
-            <!-- Side pillars & symmetric gold caps -->
-            <rect x="33" y="20" width="3" height="124" rx="1.5" fill="rgba(229, 184, 92, 0.45)" />
-            <rect x="104" y="20" width="3" height="124" rx="1.5" fill="rgba(229, 184, 92, 0.45)" />
-            <rect x="26" y="10" width="88" height="10" rx="5" fill="url(#hgFrameGold)" />
-            <rect x="26" y="144" width="88" height="10" rx="5" fill="url(#hgFrameGold)" />
-            <rect x="34" y="13" width="72" height="2" rx="1" fill="#FFF3C4" opacity="0.65" />
-            <rect x="34" y="149" width="72" height="2" rx="1" fill="#FFF3C4" opacity="0.65" />
-          </g>
-        </svg>
+                  <!-- Side pillars & symmetric gold caps -->
+                  <rect x="33" y="20" width="3" height="124" rx="1.5" fill="rgba(229, 184, 92, 0.45)" />
+                  <rect x="104" y="20" width="3" height="124" rx="1.5" fill="rgba(229, 184, 92, 0.45)" />
+                  <rect x="26" y="10" width="88" height="10" rx="5" fill="url(#hgFrameGold)" />
+                  <rect x="26" y="144" width="88" height="10" rx="5" fill="url(#hgFrameGold)" />
+                  <rect x="34" y="13" width="72" height="2" rx="1" fill="#FFF3C4" opacity="0.65" />
+                  <rect x="34" y="149" width="72" height="2" rx="1" fill="#FFF3C4" opacity="0.65" />
+                </g>
+              </svg>
+            </div>
+
+            <div class="preshow-info__kicker">
+              <span class="curtain-eyebrow">COMMUNITY EDITION &bull; LIVE DA CIRO</span>
+              <span class="preshow-info__clip-badge">SIGLA CARTOON PRE-SHOW</span>
+            </div>
+          </div>
+
+          <h2 class="curtain-title preshow-title" id="introTitle">
+            <span class="curtain-title__top">PIZZARCADE</span>
+            <span class="curtain-title__accent">AWARDS 2026</span>
+          </h2>
+
+          <p class="curtain-subtitle preshow-subtitle">
+            La cerimonia sta per iniziare. Mettiti comodo: tra poco sveleremo i vincitori delle 19 categorie scelti dalla community.
+          </p>
+
+          <div class="curtain-waiting-ticker preshow-ticker" aria-hidden="true">
+            <div class="curtain-waiting-ticker__bar"></div>
+            <span>IN ATTESA DELL'INIZIO &bull; 19 CATEGORIE UFFICIALI &bull; PREMIAZIONE 2026</span>
+          </div>
+
+          <div class="curtain-actions preshow-actions">
+            <button type="button" class="btn btn--gold btn--curtain-play" id="introPlayBtn">
+              <span class="curtain-play-icon" aria-hidden="true">&#9654;</span>
+              <span>PLAY &bull; AVVIA LO SHOW</span>
+            </button>
+          </div>
+
+          <button type="button" class="curtain-audio-pill" id="introAudioBtn">
+            <span class="eq-bars curtain-eq-bars" aria-hidden="true">
+              <span></span><span></span><span></span><span></span>
+            </span>
+            <span class="curtain-audio-pill__icon" aria-hidden="true">&#9834;</span>
+            <span id="introAudioStatusText">Avvio musica pre-show...</span>
+          </button>
+        </div>
+
+        <section class="preshow-clip" id="introClipPanel" aria-label="Clip animata della canzone Pre-Show">
+          <div class="preshow-clip__frame">
+            <div class="preshow-clip__topbar">
+              <div class="preshow-clip__status">
+                <span class="preshow-clip__rec-dot" aria-hidden="true"></span>
+                <span class="preshow-clip__tag">CLIP ANIMATA</span>
+                <span class="preshow-clip__scene" id="introClipSceneBadge">01 &bull; Accensione Arcade</span>
+              </div>
+              <div class="preshow-clip__controls">
+                <button
+                  type="button"
+                  class="preshow-clip__ctrl-btn is-active"
+                  id="introClipCaptionsBtn"
+                  aria-pressed="true"
+                  title="Mostra o nascondi i testi della canzone"
+                >CC</button>
+                <button
+                  type="button"
+                  class="preshow-clip__ctrl-btn"
+                  id="introClipRestartBtn"
+                  aria-label="Ricomincia la clip dall'inizio"
+                  title="Ricomincia clip da 0:00"
+                >&#8634;</button>
+                <button
+                  type="button"
+                  class="preshow-clip__ctrl-btn"
+                  id="introClipExpandBtn"
+                  aria-pressed="false"
+                  aria-label="Ingrandisci la clip"
+                  title="Modalità Cinema"
+                >&#x26F6;</button>
+              </div>
+            </div>
+
+            <div class="preshow-clip__viewport" id="introClipViewport">
+              <canvas
+                class="preshow-clip__canvas"
+                id="introClipCanvas"
+                aria-label="Cartone animato elementare che racconta la canzone pre-show dei PizzArcade Awards"
+              ></canvas>
+
+              <button
+                type="button"
+                class="preshow-clip__sound-prompt"
+                id="introClipSoundPrompt"
+                hidden
+              >
+                <span aria-hidden="true">&#9834;</span>
+                <span>Clicca per ascoltare la canzone con la clip</span>
+              </button>
+            </div>
+
+            <div class="preshow-clip__footer">
+              <input
+                type="range"
+                class="preshow-clip__scrubber"
+                id="introClipScrubber"
+                min="0"
+                max="168"
+                step="0.5"
+                value="0"
+                aria-label="Avanzamento clip animata pre-show"
+              />
+              <span class="preshow-clip__time" id="introClipTimeText">0:00 / 2:48</span>
+            </div>
+          </div>
+          <p class="preshow-clip__hint">
+            La storia di Pizzino &amp; amici segue dal vivo ogni strofa dell'inno Pre-Show.
+          </p>
+        </section>
       </div>
-
-      <span class="curtain-eyebrow">COMMUNITY EDITION &bull; LIVE DA CIRO</span>
-
-      <h2 class="curtain-title" id="introTitle">
-        <span class="curtain-title__top">PIZZARCADE</span>
-        <span class="curtain-title__accent">AWARDS 2026</span>
-      </h2>
-
-      <p class="curtain-subtitle">
-        La cerimonia sta per iniziare. Mettiti comodo: tra poco sveleremo i vincitori delle 19 categorie scelti dalla community.
-      </p>
-
-      <div class="curtain-waiting-ticker" aria-hidden="true">
-        <div class="curtain-waiting-ticker__bar"></div>
-        <span>IN ATTESA DELL'INIZIO &bull; 19 CATEGORIE UFFICIALI &bull; PREMIAZIONE 2026</span>
-      </div>
-
-      <div class="curtain-actions">
-        <button type="button" class="btn btn--gold btn--curtain-play" id="introPlayBtn">
-          <span class="curtain-play-icon" aria-hidden="true">&#9654;</span>
-          <span>PLAY &bull; AVVIA LO SHOW</span>
-        </button>
-      </div>
-
-      <button type="button" class="curtain-audio-pill" id="introAudioBtn">
-        <span class="eq-bars curtain-eq-bars" aria-hidden="true">
-          <span></span><span></span><span></span><span></span>
-        </span>
-        <span class="curtain-audio-pill__icon" aria-hidden="true">&#9834;</span>
-        <span id="introAudioStatusText">Avvio musica pre-show...</span>
-      </button>
     </div>
   </div>
 
@@ -414,7 +494,11 @@
         </div>
 
         <div class="load-error" id="loadError" hidden>
-          <p>Impossibile caricare <code>data/winners.json</code>. Se stai aprendo il file in locale via <code>file://</code>, avvia un piccolo server statico (es. <code>npx serve</code>).</p>
+          <p id="loadErrorText">Impossibile caricare <code>data/winners.json</code>. Se stai aprendo il file in locale via <code>file://</code>, avvia un piccolo server statico (es. <code>npx serve</code>) oppure seleziona il file JSON manualmente.</p>
+          <div class="load-error__actions">
+            <button type="button" class="btn btn--outline" id="manualJsonBtn">Carica data/winners.json</button>
+            <input type="file" id="manualJsonInput" accept=".json,application/json" hidden />
+          </div>
         </div>
       </div>
     </section>
@@ -594,114 +678,199 @@
       </button>
     </div>
 
-    <div class="stage-curtain__center">
-      <div class="pizza-box-empty" aria-hidden="true">
-        <span class="pizza-box-empty__halo"></span>
-        <svg class="pizza-box-empty__svg" viewBox="0 0 210 156" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="boxLidGrad" x1="40" y1="14" x2="170" y2="74" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#D99E5B" />
-              <stop offset="1" stop-color="#B67837" />
-            </linearGradient>
-            <linearGradient id="boxPaperGrad" x1="34" y1="74" x2="176" y2="128" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#F7E8CF" />
-              <stop offset="1" stop-color="#E8CFA7" />
-            </linearGradient>
-          </defs>
+    <div class="stage-curtain__center stage-curtain__center--preshow">
+      <div class="preshow-stage">
+        <div class="preshow-info">
+          <div class="preshow-info__brand">
+            <div class="pizza-box-empty" aria-hidden="true">
+              <span class="pizza-box-empty__halo"></span>
+              <svg class="pizza-box-empty__svg" viewBox="0 0 210 156" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="boxLidGrad" x1="40" y1="14" x2="170" y2="74" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#D99E5B" />
+                    <stop offset="1" stop-color="#B67837" />
+                  </linearGradient>
+                  <linearGradient id="boxPaperGrad" x1="34" y1="74" x2="176" y2="128" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#F7E8CF" />
+                    <stop offset="1" stop-color="#E8CFA7" />
+                  </linearGradient>
+                </defs>
 
-          <!-- Subtle ground glow shadow -->
-          <ellipse cx="105" cy="138" rx="76" ry="11" fill="#000000" opacity="0.45" />
+                <!-- Subtle ground glow shadow -->
+                <ellipse cx="105" cy="138" rx="76" ry="11" fill="#000000" opacity="0.45" />
 
-          <!-- Open top lid (tilted back) -->
-          <path d="M52 16 L158 16 L174 68 L36 68 Z" fill="url(#boxLidGrad)" stroke="#FFD670" stroke-opacity="0.48" stroke-width="1.5" />
-          <!-- Lid top side flaps -->
-          <path d="M52 16 L46 24 L32 66 L36 68 Z" fill="#9E6229" />
-          <path d="M158 16 L164 24 L178 66 L174 68 Z" fill="#9E6229" />
-          <!-- Lid inside stamp panel -->
-          <path d="M58 22 L152 22 L164 62 L46 62 Z" fill="#C98D4B" stroke="#8C531E" stroke-opacity="0.45" stroke-width="1" />
-          <!-- PizzArcade triangular stamp inside lid -->
-          <path d="M105 29 L123 53 A 26 26 0 0 1 87 53 Z" fill="#FF5B3D" opacity="0.82" />
-          <path d="M105 34 L118 51 A 20 20 0 0 1 92 51 Z" fill="#FFC93C" opacity="0.72" />
-          <rect x="102" y="40" width="4" height="4" fill="#131020" opacity="0.75" />
-          <rect x="97" y="47" width="4" height="4" fill="#131020" opacity="0.75" />
-          <rect x="108" y="47" width="4" height="4" fill="#131020" opacity="0.75" />
+                <!-- Open top lid (tilted back) -->
+                <path d="M52 16 L158 16 L174 68 L36 68 Z" fill="url(#boxLidGrad)" stroke="#FFD670" stroke-opacity="0.48" stroke-width="1.5" />
+                <!-- Lid top side flaps -->
+                <path d="M52 16 L46 24 L32 66 L36 68 Z" fill="#9E6229" />
+                <path d="M158 16 L164 24 L178 66 L174 68 Z" fill="#9E6229" />
+                <!-- Lid inside stamp panel -->
+                <path d="M58 22 L152 22 L164 62 L46 62 Z" fill="#C98D4B" stroke="#8C531E" stroke-opacity="0.45" stroke-width="1" />
+                <!-- PizzArcade triangular stamp inside lid -->
+                <path d="M105 29 L123 53 A 26 26 0 0 1 87 53 Z" fill="#FF5B3D" opacity="0.82" />
+                <path d="M105 34 L118 51 A 20 20 0 0 1 92 51 Z" fill="#FFC93C" opacity="0.72" />
+                <rect x="102" y="40" width="4" height="4" fill="#131020" opacity="0.75" />
+                <rect x="97" y="47" width="4" height="4" fill="#131020" opacity="0.75" />
+                <rect x="108" y="47" width="4" height="4" fill="#131020" opacity="0.75" />
 
-          <!-- Hinge crease -->
-          <path d="M36 68 L174 68" stroke="#6E3F14" stroke-width="2.5" />
+                <!-- Hinge crease -->
+                <path d="M36 68 L174 68" stroke="#6E3F14" stroke-width="2.5" />
 
-          <!-- Bottom open tray outer rim & interior -->
-          <path d="M36 68 L174 68 L192 122 L18 122 Z" fill="#BF803F" stroke="#FFD670" stroke-opacity="0.45" stroke-width="1.5" />
-          <!-- Empty greaseproof paper lining inside tray -->
-          <path d="M43 73 L167 73 L180 116 L30 116 Z" fill="url(#boxPaperGrad)" />
-          <!-- Corner box crease lines -->
-          <path d="M43 73 L53 84 M167 73 L157 84 M30 116 L44 106 M180 116 L166 106" stroke="#C49A64" stroke-width="1.2" opacity="0.65" />
+                <!-- Bottom open tray outer rim & interior -->
+                <path d="M36 68 L174 68 L192 122 L18 122 Z" fill="#BF803F" stroke="#FFD670" stroke-opacity="0.45" stroke-width="1.5" />
+                <!-- Empty greaseproof paper lining inside tray -->
+                <path d="M43 73 L167 73 L180 116 L30 116 Z" fill="url(#boxPaperGrad)" />
+                <!-- Corner box crease lines -->
+                <path d="M43 73 L53 84 M167 73 L157 84 M30 116 L44 106 M180 116 L166 106" stroke="#C49A64" stroke-width="1.2" opacity="0.65" />
 
-          <!-- Residual warm pizza ring mark (proving pizza was eaten!) -->
-          <ellipse cx="105" cy="95" rx="44" ry="14" fill="#D98B3A" opacity="0.16" />
-          <ellipse cx="105" cy="95" rx="34" ry="10.5" stroke="#D97A2B" stroke-opacity="0.28" stroke-width="1.5" stroke-dasharray="5 4" />
+                <!-- Residual warm pizza ring mark (proving pizza was eaten!) -->
+                <ellipse cx="105" cy="95" rx="44" ry="14" fill="#D98B3A" opacity="0.16" />
+                <ellipse cx="105" cy="95" rx="34" ry="10.5" stroke="#D97A2B" stroke-opacity="0.28" stroke-width="1.5" stroke-dasharray="5 4" />
 
-          <!-- Tiny leftover crumbs & arcade pixel specks in empty tray -->
-          <rect x="86" y="92" width="4" height="3" rx="0.8" fill="#C97F33" />
-          <rect x="115" y="99" width="5" height="3" rx="0.8" fill="#B56A24" />
-          <rect x="99" y="88" width="3" height="3" rx="0.8" fill="#FF5B3D" opacity="0.85" />
-          <rect x="124" y="91" width="3" height="2.5" rx="0.8" fill="#D9943B" />
-          <rect x="76" y="100" width="3.5" height="2.5" rx="0.8" fill="#C97F33" />
-          <rect x="106" y="102" width="2.5" height="2.5" fill="#35E6C9" opacity="0.7" />
+                <!-- Tiny leftover crumbs & arcade pixel specks in empty tray -->
+                <rect x="86" y="92" width="4" height="3" rx="0.8" fill="#C97F33" />
+                <rect x="115" y="99" width="5" height="3" rx="0.8" fill="#B56A24" />
+                <rect x="99" y="88" width="3" height="3" rx="0.8" fill="#FF5B3D" opacity="0.85" />
+                <rect x="124" y="91" width="3" height="2.5" rx="0.8" fill="#D9943B" />
+                <rect x="76" y="100" width="3.5" height="2.5" rx="0.8" fill="#C97F33" />
+                <rect x="106" y="102" width="2.5" height="2.5" fill="#35E6C9" opacity="0.7" />
 
-          <!-- Front box wall & folded tuck tabs -->
-          <path d="M18 122 L192 122 L188 137 L22 137 Z" fill="#9E6229" stroke="#6E3F14" stroke-width="1.2" />
-          <path d="M84 122 L126 122 L122 130 L88 130 Z" fill="#7D4A1B" />
-          <rect x="26" y="124" width="158" height="2" fill="#FFD670" opacity="0.22" />
+                <!-- Front box wall & folded tuck tabs -->
+                <path d="M18 122 L192 122 L188 137 L22 137 Z" fill="#9E6229" stroke="#6E3F14" stroke-width="1.2" />
+                <path d="M84 122 L126 122 L122 130 L88 130 Z" fill="#7D4A1B" />
+                <rect x="26" y="124" width="158" height="2" fill="#FFD670" opacity="0.22" />
 
-          <!-- Floating "pizza finished" golden star twinkles -->
-          <path class="pizza-box-empty__spark pizza-box-empty__spark--1" d="M28 52 L30 57 L35 59 L30 61 L28 66 L26 61 L21 59 L26 57 Z" fill="#FFD670" />
-          <path class="pizza-box-empty__spark pizza-box-empty__spark--2" d="M182 44 L183.8 48.2 L188 50 L183.8 51.8 L182 56 L180.2 51.8 L176 50 L180.2 48.2 Z" fill="#35E6C9" />
-          <path class="pizza-box-empty__spark pizza-box-empty__spark--3" d="M174 84 L175.5 87.5 L179 89 L175.5 90.5 L174 94 L172.5 90.5 L169 89 L172.5 87.5 Z" fill="#FF5B3D" />
-        </svg>
-      </div>
+                <!-- Floating "pizza finished" golden star twinkles -->
+                <path class="pizza-box-empty__spark pizza-box-empty__spark--1" d="M28 52 L30 57 L35 59 L30 61 L28 66 L26 61 L21 59 L26 57 Z" fill="#FFD670" />
+                <path class="pizza-box-empty__spark pizza-box-empty__spark--2" d="M182 44 L183.8 48.2 L188 50 L183.8 51.8 L182 56 L180.2 51.8 L176 50 L180.2 48.2 Z" fill="#35E6C9" />
+                <path class="pizza-box-empty__spark pizza-box-empty__spark--3" d="M174 84 L175.5 87.5 L179 89 L175.5 90.5 L174 94 L172.5 90.5 L169 89 L172.5 87.5 Z" fill="#FF5B3D" />
+              </svg>
+            </div>
 
-      <span class="curtain-eyebrow">PIZZARCADE AWARDS 2026 &bull; SIPARIO</span>
+            <div class="preshow-info__kicker">
+              <span class="curtain-eyebrow">PIZZARCADE AWARDS 2026 &bull; SIPARIO</span>
+              <span class="preshow-info__clip-badge preshow-info__clip-badge--outro">SIGLA CARTOON POST-SHOW</span>
+            </div>
+          </div>
 
-      <h2 class="curtain-title" id="outroTitle">
-        <span class="curtain-title__top">GRAZIE PER AVER</span>
-        <span class="curtain-title__accent">PARTECIPATO</span>
-      </h2>
+          <h2 class="curtain-title preshow-title" id="outroTitle">
+            <span class="curtain-title__top">GRAZIE PER AVER</span>
+            <span class="curtain-title__accent">PARTECIPATO</span>
+          </h2>
 
-      <div class="outro-goty-card" id="outroGotyCard">
-        <span class="outro-goty-card__label">&#9733; GIOCO DELL'ANNO 2026</span>
-        <strong class="outro-goty-card__winner" id="outroGotyWinnerName">Grand Theft Auto VI</strong>
-        <span class="outro-goty-card__votes" id="outroGotyWinnerVotes"></span>
-      </div>
+          <div class="outro-goty-card" id="outroGotyCard">
+            <span class="outro-goty-card__label">&#9733; GIOCO DELL'ANNO 2026</span>
+            <strong class="outro-goty-card__winner" id="outroGotyWinnerName">Grand Theft Auto VI</strong>
+            <span class="outro-goty-card__votes" id="outroGotyWinnerVotes"></span>
+          </div>
 
-      <p class="curtain-subtitle">
-        La pizza è finita e i verdetti sono serviti! Grazie a tutta la community e ci vediamo alla prossima edizione.
-      </p>
+          <p class="curtain-subtitle preshow-subtitle">
+            La pizza è finita e i verdetti sono serviti! Ora passiamo la linea a Geoff... solo per i trailer!
+          </p>
 
-      <button type="button" class="curtain-audio-pill" id="outroAudioBtn">
-        <span class="eq-bars curtain-eq-bars" aria-hidden="true">
-          <span></span><span></span><span></span><span></span>
-        </span>
-        <span class="curtain-audio-pill__icon" aria-hidden="true">&#9834;</span>
-        <span id="outroAudioStatusText">Post-Show Theme in riproduzione</span>
-      </button>
+          <div class="curtain-actions curtain-actions--outro preshow-actions">
+            <button type="button" class="btn btn--ghost" id="outroBackBtn">
+              &larr; Torna ai risultati
+            </button>
+            <a
+              class="btn btn--outline"
+              id="outroArticleLink"
+              href="https://www.pizzarcade.it/pizzarcade-awards-2026-questanno-la-giuria-siamo-noi/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Articolo Ufficiale
+            </a>
+          </div>
 
-      <div class="curtain-actions curtain-actions--outro">
-        <button type="button" class="btn btn--ghost" id="outroBackBtn">
-          &larr; Torna ai risultati
-        </button>
-        <a
-          class="btn btn--outline"
-          id="outroArticleLink"
-          href="https://www.pizzarcade.it/pizzarcade-awards-2026-questanno-la-giuria-siamo-noi/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Articolo Ufficiale
-        </a>
+          <button type="button" class="curtain-audio-pill" id="outroAudioBtn">
+            <span class="eq-bars curtain-eq-bars" aria-hidden="true">
+              <span></span><span></span><span></span><span></span>
+            </span>
+            <span class="curtain-audio-pill__icon" aria-hidden="true">&#9834;</span>
+            <span id="outroAudioStatusText">Post-Show Theme in riproduzione</span>
+          </button>
+        </div>
+
+        <section class="preshow-clip" id="outroClipPanel" aria-label="Clip animata della canzone Post-Show">
+          <div class="preshow-clip__frame">
+            <div class="preshow-clip__topbar">
+              <div class="preshow-clip__status">
+                <span class="preshow-clip__rec-dot" aria-hidden="true"></span>
+                <span class="preshow-clip__tag">CLIP FINALE</span>
+                <span class="preshow-clip__scene" id="outroClipSceneBadge">01 &bull; Level Complete!</span>
+              </div>
+              <div class="preshow-clip__controls">
+                <button
+                  type="button"
+                  class="preshow-clip__ctrl-btn is-active"
+                  id="outroClipCaptionsBtn"
+                  aria-pressed="true"
+                  title="Mostra o nascondi i testi della canzone"
+                >CC</button>
+                <button
+                  type="button"
+                  class="preshow-clip__ctrl-btn"
+                  id="outroClipRestartBtn"
+                  aria-label="Ricomincia la clip dall'inizio"
+                  title="Ricomincia clip da 0:00"
+                >&#8634;</button>
+                <button
+                  type="button"
+                  class="preshow-clip__ctrl-btn"
+                  id="outroClipExpandBtn"
+                  aria-pressed="false"
+                  aria-label="Ingrandisci la clip"
+                  title="Modalità Cinema"
+                >&#x26F6;</button>
+              </div>
+            </div>
+
+            <div class="preshow-clip__viewport" id="outroClipViewport">
+              <canvas
+                class="preshow-clip__canvas"
+                id="outroClipCanvas"
+                aria-label="Cartone animato che racconta la canzone post-show dei PizzArcade Awards"
+              ></canvas>
+
+              <button
+                type="button"
+                class="preshow-clip__sound-prompt"
+                id="outroClipSoundPrompt"
+                hidden
+              >
+                <span aria-hidden="true">&#9834;</span>
+                <span>Clicca per ascoltare il tema Post-Show</span>
+              </button>
+            </div>
+
+            <div class="preshow-clip__footer">
+              <input
+                type="range"
+                class="preshow-clip__scrubber"
+                id="outroClipScrubber"
+                min="0"
+                max="158"
+                step="0.5"
+                value="0"
+                aria-label="Avanzamento clip animata post-show"
+              />
+              <span class="preshow-clip__time" id="outroClipTimeText">0:00 / 2:38</span>
+            </div>
+          </div>
+          <p class="preshow-clip__hint">
+            La storia continua nel Post-Show tra premi assegnati, Geoff in America e World Premiere.
+          </p>
+        </section>
       </div>
     </div>
   </div>
 
-  <script type="module" src="./app.js"></script>
+  <script defer src="./audio.js"></script>
+  <script defer src="./cartoon-kit.js"></script>
+  <script defer src="./preshow-clip.js"></script>
+  <script defer src="./outro-clip.js"></script>
+  <script defer src="./data/winners-fallback.js"></script>
+  <script defer src="./app.js"></script>
 </body>
 </html>

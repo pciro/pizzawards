@@ -4,8 +4,10 @@
  * stereo delay, hall reverb, orchestral percussion & genre-authentic category anthems),
  * plus optional custom MP3/WAV overrides via `event.showAudio` and `category.audio`.
  */
+(() => {
+  'use strict';
 
-const NOTE_FREQ = {
+  const NOTE_FREQ = {
   G1: 49.0, A1: 55.0, Bb1: 58.27, B1: 61.74,
   C2: 65.41, Cs2: 69.3, D2: 73.42, Eb2: 77.78, E2: 82.41, F2: 87.31, Fs2: 92.5, G2: 98.0, Gs2: 103.83, A2: 110.0, Bb2: 116.54, B2: 123.47,
   C3: 130.81, Cs3: 138.59, D3: 146.83, Eb3: 155.56, E3: 164.81, F3: 174.61, Fs3: 185.0, G3: 196.0, Gs3: 207.65, A3: 220.0, Bb3: 233.08, B3: 246.94,
@@ -56,7 +58,7 @@ function resolveAudioUrl(url) {
   }
 }
 
-export class ShowAudioEngine {
+  class ShowAudioEngine {
   constructor() {
     this.ctx = null;
     this.masterGain = null;
@@ -82,6 +84,8 @@ export class ShowAudioEngine {
     this.activeCustomAudio = null;
     this.activeIntroAudio = null;
     this.activeOutroAudio = null;
+    this.pendingIntroSeek = null;
+    this.pendingOutroSeek = null;
     this.isIntroActive = false;
     this.isOutroActive = false;
     this.introBlocked = false;
@@ -118,6 +122,60 @@ export class ShowAudioEngine {
 
   get isIntroStreamRunning() {
     return Boolean(this.isIntroActive && this.activeIntroAudio && !this.activeIntroAudio.paused);
+  }
+
+  getStreamPlaybackState(isActive, audio, blocked) {
+    if (!isActive || !audio) {
+      return {
+        active: false,
+        playing: false,
+        currentTime: 0,
+        duration: 0,
+        blocked,
+        muted: this.isMuted
+      };
+    }
+    const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+    const currentTime = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+    return {
+      active: true,
+      playing: !audio.paused && !audio.ended,
+      currentTime,
+      duration,
+      blocked,
+      muted: this.isMuted
+    };
+  }
+
+  seekStream(audio, seconds, pendingKey) {
+    const target = Math.max(0, Number(seconds) || 0);
+    if (!audio) {
+      this[pendingKey] = target;
+      return false;
+    }
+    if (audio.readyState >= 1 && Number.isFinite(audio.duration) && audio.duration > 0) {
+      audio.currentTime = Math.min(target, Math.max(0, audio.duration - 0.05));
+      this[pendingKey] = null;
+      return true;
+    }
+    this[pendingKey] = target;
+    return false;
+  }
+
+  getIntroPlaybackState() {
+    return this.getStreamPlaybackState(this.isIntroActive, this.activeIntroAudio, this.introBlocked);
+  }
+
+  seekIntro(seconds) {
+    return this.seekStream(this.activeIntroAudio, seconds, 'pendingIntroSeek');
+  }
+
+  getOutroPlaybackState() {
+    return this.getStreamPlaybackState(this.isOutroActive, this.activeOutroAudio, this.outroBlocked);
+  }
+
+  seekOutro(seconds) {
+    return this.seekStream(this.activeOutroAudio, seconds, 'pendingOutroSeek');
   }
 
   get isOutroStreamRunning() {
@@ -286,9 +344,22 @@ export class ShowAudioEngine {
       audio.volume = 0.72;
       audio.muted = this.isMuted;
       audio.dataset.sourceUrl = resolvedUrl;
+      audio.addEventListener('loadedmetadata', () => {
+        if (this.activeIntroAudio === audio && this.pendingIntroSeek !== null) {
+          const seekTarget = this.pendingIntroSeek;
+          this.pendingIntroSeek = null;
+          this.seekIntro(seekTarget);
+        }
+      });
       this.activeIntroAudio = audio;
     } else {
       audio.muted = this.isMuted;
+    }
+
+    if (this.pendingIntroSeek !== null && audio.readyState >= 1) {
+      const seekTarget = this.pendingIntroSeek;
+      this.pendingIntroSeek = null;
+      this.seekIntro(seekTarget);
     }
 
     try {
@@ -314,6 +385,7 @@ export class ShowAudioEngine {
   stopIntro() {
     this.isIntroActive = false;
     this.introBlocked = false;
+    this.pendingIntroSeek = null;
     if (this.activeIntroAudio) {
       this.activeIntroAudio.pause();
       this.activeIntroAudio.currentTime = 0;
@@ -349,9 +421,22 @@ export class ShowAudioEngine {
       audio.volume = 0.78;
       audio.muted = this.isMuted;
       audio.dataset.sourceUrl = resolvedUrl;
+      audio.addEventListener('loadedmetadata', () => {
+        if (this.activeOutroAudio === audio && this.pendingOutroSeek !== null) {
+          const seekTarget = this.pendingOutroSeek;
+          this.pendingOutroSeek = null;
+          this.seekOutro(seekTarget);
+        }
+      });
       this.activeOutroAudio = audio;
     } else {
       audio.muted = this.isMuted;
+    }
+
+    if (this.pendingOutroSeek !== null && audio.readyState >= 1) {
+      const seekTarget = this.pendingOutroSeek;
+      this.pendingOutroSeek = null;
+      this.seekOutro(seekTarget);
     }
 
     try {
@@ -377,6 +462,7 @@ export class ShowAudioEngine {
   stopOutro() {
     this.isOutroActive = false;
     this.outroBlocked = false;
+    this.pendingOutroSeek = null;
     if (this.activeOutroAudio) {
       this.activeOutroAudio.pause();
       this.activeOutroAudio.currentTime = 0;
@@ -1576,3 +1662,7 @@ export class ShowAudioEngine {
     src.stop(start + dur + 0.05);
   }
 }
+
+  window.PizzArcade = window.PizzArcade || {};
+  window.PizzArcade.ShowAudioEngine = ShowAudioEngine;
+})();

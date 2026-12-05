@@ -1,0 +1,736 @@
+/**
+ * PizzArcade Awards 2026 — Post-Show Cartoon Story Clip Engine
+ * Renders an elementary, Saturday-morning cartoon story synced to
+ * `Pizzarcade Auòrds post show.mp3` (158.448s loop) on an HTML5 2D canvas.
+ */
+(() => {
+  'use strict';
+
+  const OUTRO_DURATION_SEC = 158.448;
+  const {
+    VIRTUAL_W,
+    VIRTUAL_H,
+    INK,
+    PALETTE,
+    clamp,
+    lerp,
+    easeOutBack,
+    roundRectPath,
+    strokeAndFill,
+    drawStar,
+    drawComicBurst,
+    drawSpeechBubble,
+    drawComicStageBg,
+    drawSpeedLines,
+    drawMusicNotes,
+    drawPizzino,
+    drawBuddy,
+    drawCrown,
+    drawBandit,
+    drawTrophy,
+    drawGameBadge,
+    drawEmptyPizzaBox,
+    drawConfetti,
+    CartoonClipPlayer
+  } = window.PizzArcade.CartoonKit;
+
+  /**
+   * Draw cute cartoon parody of Geoff Keighley in suit & sneakers!
+   */
+  function drawGeoff(ctx, x, y, opts = {}) {
+    const { scale = 1, bounce = 0, pose = 'host', t = 0 } = opts;
+    ctx.save();
+    ctx.translate(x, y - bounce * 10);
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = 'rgba(0,0,0,0.26)';
+    ctx.beginPath();
+    ctx.ellipse(0, 62 + bounce * 10, 28, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cool white/cyan sneakers & suit trousers
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(-9, 28);
+    ctx.lineTo(-11, 56);
+    ctx.moveTo(9, 28);
+    ctx.lineTo(11, 56);
+    ctx.stroke();
+    [-12, 12].forEach((sx) => {
+      ctx.beginPath();
+      ctx.ellipse(sx + 3, 58, 10, 5.5, 0, 0, Math.PI * 2);
+      strokeAndFill(ctx, '#FFFFFF', 3);
+      ctx.fillStyle = PALETTE.cyan;
+      ctx.fillRect(sx - 4, 57, 14, 3);
+    });
+
+    // Dark blazer + white shirt V
+    roundRectPath(ctx, -22, -6, 44, 42, 12);
+    strokeAndFill(ctx, '#1F243D', 4);
+    ctx.beginPath();
+    ctx.moveTo(-8, -6);
+    ctx.lineTo(8, -6);
+    ctx.lineTo(0, 14);
+    ctx.closePath();
+    strokeAndFill(ctx, '#FFFFFF', 2.5);
+
+    // Arms
+    const armY = pose === 'cheer' ? -24 + Math.sin(t * 10) * 6 : pose === 'offer' ? 2 : 12;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-20, 6);
+    ctx.lineTo(-36, armY);
+    ctx.moveTo(20, 6);
+    ctx.lineTo(pose === 'offer' ? 44 : 36, pose === 'offer' ? -4 : armY);
+    ctx.stroke();
+    [-36, pose === 'offer' ? 44 : 36].forEach((hx, idx) => {
+      ctx.beginPath();
+      ctx.arc(hx, idx === 1 && pose === 'offer' ? -4 : armY, 6.5, 0, Math.PI * 2);
+      strokeAndFill(ctx, '#FFE0B5', 3);
+    });
+
+    // Head + neat swept brown cartoon hair
+    ctx.beginPath();
+    ctx.arc(0, -26, 21, 0, Math.PI * 2);
+    strokeAndFill(ctx, '#FFE0B5', 4);
+    ctx.beginPath();
+    ctx.arc(0, -32, 22, Math.PI * 0.95, Math.PI * 2.05);
+    ctx.quadraticCurveTo(10, -48, -14, -40);
+    ctx.closePath();
+    strokeAndFill(ctx, '#6D4C3D', 3.5);
+
+    // Eyes & confident grin
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.arc(-7, -26, 3, 0, Math.PI * 2);
+    ctx.arc(7, -26, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, -18, 8, 0.1 * Math.PI, 0.9 * Math.PI);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Mini mic or tiny TGA trophy in hand
+    if (pose === 'host') {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(36, armY);
+      ctx.lineTo(42, armY - 18);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(43, armY - 21, 6, 0, Math.PI * 2);
+      strokeAndFill(ctx, PALETTE.gold, 2.5);
+    } else if (pose === 'offer') {
+      drawTrophy(ctx, 48, -28, 0.42, false);
+    }
+
+    ctx.restore();
+  }
+
+  function drawSatelliteDish(ctx, x, y, t, flipX = false) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(flipX ? -1 : 1, 1);
+
+    // Stand
+    roundRectPath(ctx, -18, 22, 36, 22, 5);
+    strokeAndFill(ctx, '#2C234D', 3.5);
+    // Dish bowl
+    ctx.save();
+    ctx.rotate(-0.4 + Math.sin(t * 2) * 0.08);
+    ctx.beginPath();
+    ctx.arc(0, 0, 38, -Math.PI * 0.55, Math.PI * 0.55);
+    ctx.closePath();
+    strokeAndFill(ctx, '#E2E8F0', 4);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(30, 0);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(32, 0, 6, 0, Math.PI * 2);
+    strokeAndFill(ctx, PALETTE.cyan, 2.5);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  function drawCinemaAudience(ctx, x, y, opts = {}) {
+    const { excited = false, t = 0, bounce = 0 } = opts;
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Cozy wide red cinema sofa
+    roundRectPath(ctx, -165, -42, 330, 95, 22);
+    strokeAndFill(ctx, '#B83333', 4.5);
+    roundRectPath(ctx, -182, -6, 32, 62, 12);
+    strokeAndFill(ctx, '#8F2424', 4);
+    roundRectPath(ctx, 150, -6, 32, 62, 12);
+    strokeAndFill(ctx, '#8F2424', 4);
+
+    const leanY = excited ? -14 - bounce * 8 : 2;
+    const mood = excited ? 'stars' : 'idle';
+    drawBuddy(ctx, -95, -24 + leanY, { shirt: PALETTE.cyan, scale: 0.85, cheer: excited, t });
+    drawPizzino(ctx, 0, -34 + leanY, {
+      scale: 0.9,
+      pose: excited ? 'jump' : 'sit',
+      mood: excited ? 'stars' : 'happy',
+      t
+    });
+    drawBuddy(ctx, 95, -24 + leanY, { shirt: PALETTE.goldDeep, hatColor: PALETTE.coral, scale: 0.85, cheer: excited, t });
+
+    if (excited) {
+      // Giant popcorn tub in front!
+      roundRectPath(ctx, 28, 8, 42, 46, 6);
+      strokeAndFill(ctx, '#FFFFFF', 3);
+      ctx.fillStyle = PALETTE.coral;
+      ctx.fillRect(36, 10, 9, 42);
+      ctx.fillRect(52, 10, 9, 42);
+      ctx.beginPath();
+      ctx.arc(40, 5, 8, 0, Math.PI * 2);
+      ctx.arc(54, 4, 9, 0, Math.PI * 2);
+      strokeAndFill(ctx, '#FFF3B0', 2.5);
+    }
+
+    ctx.restore();
+  }
+
+  function drawFakeTrailerMontage(ctx, x, y, subTime, beat) {
+    const slot = Math.floor(subTime / 6.2) % 4;
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Cinema Screen Frame
+    roundRectPath(ctx, -270, -145, 540, 265, 16);
+    strokeAndFill(ctx, '#1A1334', 5);
+    roundRectPath(ctx, -252, -128, 504, 230, 10);
+    const bgColors = ['#2A1228', '#091A32', '#1C3E2A', '#3B1E12'];
+    strokeAndFill(ctx, bgColors[slot], 3.5);
+
+    if (slot === 0) {
+      // "PIZZA SOULS IV" — Knight vs Spicy Pepperoni Dragon
+      drawGameBadge(ctx, 0, -96, 'TRAILER #1 • PIZZA SOULS IV', PALETTE.coral);
+      drawBuddy(ctx, -95, 18, { shirt: '#64748B', hatColor: '#94A3B8', scale: 1.0, bounce: beat.bounce, t: subTime });
+      drawPizzino(ctx, 95, 6 - beat.bounce * 12, { scale: 1.05, pose: 'jump', mood: 'hype', costume: 'shinobi', t: subTime });
+      drawComicBurst(ctx, 0, -12, 48, 'BONK!', PALETTE.gold, 0.08);
+    } else if (slot === 1) {
+      // "SPACE CAT 2099"
+      drawGameBadge(ctx, 0, -96, 'TRAILER #2 • SPACE CAT 2099', PALETTE.cyan);
+      for (let i = 0; i < 10; i++) {
+        ctx.fillStyle = PALETTE.gold;
+        ctx.beginPath();
+        ctx.arc(-200 + ((i * 53 + subTime * 60) % 400), -50 + (i % 4) * 35, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.save();
+      ctx.translate(Math.sin(subTime * 3) * 65, 8);
+      // Cat astronaut
+      ctx.beginPath();
+      ctx.arc(0, 0, 44, 0, Math.PI * 2);
+      strokeAndFill(ctx, 'rgba(53,230,201,0.28)', 3.5);
+      ctx.beginPath();
+      ctx.moveTo(-24, -12); ctx.lineTo(-26, -34); ctx.lineTo(-8, -20);
+      ctx.closePath();
+      strokeAndFill(ctx, PALETTE.gold, 3);
+      ctx.beginPath();
+      ctx.moveTo(24, -12); ctx.lineTo(26, -34); ctx.lineTo(8, -20);
+      ctx.closePath();
+      strokeAndFill(ctx, PALETTE.gold, 3);
+      ctx.beginPath();
+      ctx.arc(0, 0, 25, 0, Math.PI * 2);
+      strokeAndFill(ctx, PALETTE.gold, 3);
+      ctx.fillStyle = INK;
+      ctx.beginPath();
+      ctx.arc(-8, -2, 3.5, 0, Math.PI * 2);
+      ctx.arc(8, -2, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      drawComicBurst(ctx, 165, -20, 42, 'MIAO!', '#FFFFFF', 0.1);
+    } else if (slot === 2) {
+      // "SUPER PIZZA TAXI"
+      drawGameBadge(ctx, 0, -96, 'TRAILER #3 • SUPER PIZZA TAXI', PALETTE.gold);
+      const tx = -140 + ((subTime * 110) % 280);
+      ctx.save();
+      ctx.translate(tx, 26);
+      roundRectPath(ctx, -64, -18, 128, 42, 12);
+      strokeAndFill(ctx, PALETTE.gold, 4);
+      ctx.fillStyle = INK;
+      ctx.fillRect(-52, 2, 104, 8);
+      [-36, 36].forEach((wx) => {
+        ctx.beginPath();
+        ctx.arc(wx, 24, 15, 0, Math.PI * 2);
+        strokeAndFill(ctx, '#181427', 3.5);
+      });
+      ctx.restore();
+      drawComicBurst(ctx, 150, -25, 44, 'BEEP!', PALETTE.coral, -0.08, '#FFFFFF');
+    } else {
+      // "GRAND THEFT VESPA"
+      drawGameBadge(ctx, 0, -96, 'TRAILER #4 • GRAND THEFT VESPA', PALETTE.coral);
+      const vx = -130 + ((subTime * 125) % 260);
+      drawBandit(ctx, vx, 15, { scale: 0.95, carryingCrown: true, t: subTime });
+      drawComicBurst(ctx, -145, -18, 46, 'VRUM!', PALETTE.cyan, -0.1);
+    }
+
+    ctx.restore();
+  }
+
+  const OUTRO_LYRICS = [
+    { t0: 0.0, t1: 6.2, text: 'LEVEL COMPLETE! ♪ Oh-oh-oh... ♪', accent: PALETTE.gold },
+    { t0: 6.2, t1: 29.5, text: '♪ Cerimonia conclusa — Pizza finita e premi serviti! ♪', accent: PALETTE.cyan },
+    { t0: 29.5, t1: 37.2, text: 'I premi quelli veri li abbiam già consegnati,', accent: PALETTE.gold },
+    { t0: 37.2, t1: 45.2, text: 'I giusti vincitori qui sono incoronati!', accent: PALETTE.gold },
+    { t0: 45.2, t1: 52.5, text: 'Ma adesso siamo buoni, passiamo la parola', accent: PALETTE.cyan },
+    { t0: 52.5, t1: 63.0, text: 'A Geoff che in America fa la sua festicciola!', accent: PALETTE.coral },
+    { t0: 63.0, t1: 67.2, text: 'PizzArcade Awards! Lo show vero finisce qua!', accent: PALETTE.gold },
+    { t0: 67.2, t1: 72.5, text: 'Adesso tocca a Geoff con i suoi TGA!', accent: PALETTE.cyan },
+    { t0: 72.5, t1: 84.0, text: 'Dei suoi premi non ci importa, lo sanno tutti ormai...', accent: PALETTE.coral },
+    { t0: 84.0, t1: 93.5, text: 'Noi lo guardiamo solo per i trailer che ci dà!', accent: PALETTE.gold },
+    { t0: 93.5, t1: 101.0, text: '★ WORLD PREMIERE! ★', accent: PALETTE.coral },
+    { t0: 101.0, t1: 126.0, text: '♪ Carrellata di World Premiere sui maxischermi! ♪', accent: PALETTE.cyan },
+    { t0: 126.0, t1: 131.5, text: 'Linea allo studio di Los Angeles!', accent: PALETTE.gold },
+    { t0: 131.5, t1: 138.0, text: 'Dai Geoff, stupiscici coi tuoi trailer!', accent: PALETTE.coral },
+    { t0: 138.0, t1: 147.0, text: 'Grazie a tutti, ci vediamo al prossimo anno!', accent: PALETTE.cyan },
+    { t0: 147.0, t1: 159.0, text: '♪ Oh-oh-oh... Ci vediamo alla prossima edizione! ♪', accent: PALETTE.gold }
+  ];
+
+  const OUTRO_SCENES = [
+    {
+      id: 'level-complete',
+      label: '01 • Level Complete!',
+      start: 0.0,
+      end: 6.2,
+      draw(ctx, s) {
+        drawComicStageBg(ctx, '#241448', '#0D081D', {
+          sunburst: true,
+          floorColor: '#1B1136',
+          floorY: 405,
+          stars: true,
+          spotlights: true,
+          t: s.time
+        });
+        drawConfetti(ctx, s.time, 26);
+        const pop = easeOutBack(s.localTime / 0.7);
+        ctx.save();
+        ctx.translate(VIRTUAL_W / 2, 118);
+        ctx.scale(pop, pop);
+        ctx.rotate(-0.025);
+        roundRectPath(ctx, -205, -38, 410, 76, 18);
+        strokeAndFill(ctx, PALETTE.gold, 5);
+        ctx.fillStyle = INK;
+        ctx.font = '900 40px "Barlow Condensed", "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('LEVEL COMPLETE!', 0, 2, 376);
+        ctx.restore();
+        drawEmptyPizzaBox(ctx, 645, 368, 1.12);
+        drawPizzino(ctx, 355, 315 - s.beat.bounce * 24, {
+          scale: 1.28,
+          pose: 'jump',
+          mood: 'sing',
+          costume: 'host',
+          t: s.time
+        });
+      }
+    },
+    {
+      id: 'post-relax',
+      label: '02 • Pizza Finita & Relax',
+      start: 6.2,
+      end: 29.5,
+      draw(ctx, s) {
+        drawComicStageBg(ctx, '#1A133B', '#0E0A20', {
+          floorColor: '#1E153D',
+          floorY: 405,
+          stars: true,
+          t: s.time
+        });
+        drawMusicNotes(ctx, 480, 170, s.time, 4);
+        drawEmptyPizzaBox(ctx, 480, 368, 1.22);
+        drawBuddy(ctx, 215, 345, { shirt: PALETTE.cyan, bounce: s.beat.bounce, cheer: true, t: s.time });
+        drawPizzino(ctx, 480, 282 - s.beat.bounce * 12, {
+          scale: 1.15,
+          pose: 'wave',
+          mood: 'happy',
+          costume: 'host',
+          t: s.time
+        });
+        drawBuddy(ctx, 745, 345, { shirt: PALETTE.coral, hatColor: PALETTE.gold, bounce: 1 - s.beat.bounce, cheer: true, t: s.time });
+        if (s.localTime > 8 && s.localTime < 18) {
+          drawSpeechBubble(ctx, 480, 155, 'CHE PIZZA BUONA!', { bg: PALETTE.gold });
+        } else if (s.localTime >= 18) {
+          drawSpeechBubble(ctx, 480, 155, 'ORA TOCCA AL POST-SHOW!', { bg: PALETTE.cyan });
+        }
+      }
+    },
+    {
+      id: 'real-awards',
+      label: '03 • I Premi Quelli Veri',
+      start: 29.5,
+      end: 37.2,
+      draw(ctx, s) {
+        drawComicStageBg(ctx, '#261447', '#10091F', {
+          sunburst: true,
+          floorColor: '#1C1338',
+          floorY: 405,
+          spotlights: true,
+          t: s.time
+        });
+        drawConfetti(ctx, s.time, 18);
+        drawTrophy(ctx, 240, 320 - s.beat.bounce * 8, 1.1, true);
+        drawPizzino(ctx, 480, 315 - s.beat.bounce * 16, {
+          scale: 1.22,
+          pose: 'point',
+          mood: 'happy',
+          costume: 'host',
+          t: s.time
+        });
+        drawTrophy(ctx, 720, 320 - s.beat.bounce * 8, 1.1, true);
+        drawSpeechBubble(ctx, 480, 175, 'TUTTI CONSEGNATI!', { bg: PALETTE.gold });
+      }
+    },
+    {
+      id: 'crowned',
+      label: '04 • Vincitori Incoronati',
+      start: 37.2,
+      end: 45.2,
+      draw(ctx, s) {
+        drawComicStageBg(ctx, '#2C1752', '#110A24', {
+          sunburst: true,
+          floorColor: '#1E143B',
+          floorY: 405,
+          spotlights: true,
+          stars: true,
+          t: s.time
+        });
+        const crownY = lerp(70, 210, clamp(s.localTime / 2.2, 0, 1));
+        drawTrophy(ctx, VIRTUAL_W / 2, 315, 1.5, true);
+        drawCrown(ctx, VIRTUAL_W / 2, crownY, 1.15, Math.sin(s.time * 3) * 0.05);
+        drawPizzino(ctx, 250, 325 - s.beat.bounce * 12, { scale: 1.08, pose: 'wave', mood: 'love', t: s.time });
+        drawBuddy(ctx, 710, 345, { shirt: PALETTE.cyan, hatColor: PALETTE.gold, bounce: s.beat.bounce, cheer: true, prop: 'vote', t: s.time });
+      }
+    },
+    {
+      id: 'pass-word',
+      label: '05 • Adesso Siamo Buoni...',
+      start: 45.2,
+      end: 52.5,
+      draw(ctx, s) {
+        drawComicStageBg(ctx, '#1A2447', '#0D1024', { floorColor: '#181E3B', floorY: 405, stars: true, t: s.time });
+        drawPizzino(ctx, 355, 318 - s.beat.bounce * 12, {
+          scale: 1.24,
+          pose: 'point',
+          mood: 'happy',
+          costume: 'angel',
+          t: s.time
+        });
+        // Passing giant broadcast microphone rightward
+        ctx.save();
+        ctx.translate(540 + Math.sin(s.time * 5) * 16, 280);
+        ctx.rotate(0.45);
+        roundRectPath(ctx, -10, -8, 20, 72, 6);
+        strokeAndFill(ctx, '#334155', 3.5);
+        ctx.beginPath();
+        ctx.arc(0, -18, 22, 0, Math.PI * 2);
+        strokeAndFill(ctx, PALETTE.gold, 3.5);
+        ctx.restore();
+        drawSpeechBubble(ctx, 640, 175, 'SIAMO BUONI OGGI!', { bg: PALETTE.cyan });
+      }
+    },
+    {
+      id: 'geoff-america',
+      label: '06 • Geoff in America!',
+      start: 52.5,
+      end: 63.0,
+      draw(ctx, s) {
+        drawComicStageBg(ctx, '#FF9E5E', '#452052', { floorColor: '#2B1B3B', floorY: 405, t: s.time });
+        drawGameBadge(ctx, 480, 68, 'AMERICA • FESTICCIOLA USA', PALETTE.gold);
+
+        // Palm tree doodle on right
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(785, 405);
+        ctx.quadraticCurveTo(765, 290, 795, 205);
+        ctx.stroke();
+        [-0.8, -0.2, 0.4, 1.0].forEach((a) => {
+          ctx.save();
+          ctx.translate(795, 205);
+          ctx.rotate(a);
+          ctx.beginPath();
+          ctx.ellipse(34, 0, 36, 10, 0, 0, Math.PI * 2);
+          strokeAndFill(ctx, '#2ECC71', 3);
+          ctx.restore();
+        });
+
+        // Cute party balloon & tiny banner
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(310, 240);
+        ctx.lineTo(310, 340);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(310, 222, 22, 28, 0, 0, Math.PI * 2);
+        strokeAndFill(ctx, PALETTE.coral, 3.5);
+
+        drawGeoff(ctx, 485, 338, { scale: 1.32, bounce: s.beat.bounce, pose: 'cheer', t: s.time });
+        drawSpeechBubble(ctx, 635, 195, 'PARTY TIME!', { bg: '#FFFFFF' });
+      }
+    },
+    {
+      id: 'geoff-tga',
+      label: '07 • Tocca a Geoff coi TGA!',
+      start: 63.0,
+      end: 72.5,
+      draw(ctx, s) {
+        drawComicStageBg(ctx, '#161433', '#090817', {
+          sunburst: true,
+          floorColor: '#1E1A3D',
+          floorY: 405,
+          spotlights: true,
+          t: s.time
+        });
+        if (s.localTime < 4.4) {
+          // PizzArcade true show curtain closing badge
+          drawEmptyPizzaBox(ctx, 275, 368, 1.05);
+          drawPizzino(ctx, 275, 285, { scale: 1.08, pose: 'wave', mood: 'happy', costume: 'host', t: s.time });
+          drawComicBurst(ctx, 635, 220, 88, 'FINE SHOW!', PALETTE.gold, 0.05);
+        } else {
+          // Geoff at tiny TGA podium!
+          roundRectPath(ctx, 405, 315, 150, 92, 10);
+          strokeAndFill(ctx, '#28224A', 4);
+          ctx.fillStyle = PALETTE.gold;
+          ctx.font = '900 28px "Barlow Condensed", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('TGA', 480, 370);
+          drawGeoff(ctx, 480, 278, { scale: 1.24, bounce: s.beat.bounce, pose: 'host', t: s.time });
+          drawSpeechBubble(ctx, 665, 185, 'ECCO I TGA!', { bg: PALETTE.cyan });
+        }
+      }
+    },
+    {
+      id: 'dont-care-awards',
+      label: '08 • Dei Premi Non Ci Importa...',
+      start: 72.5,
+      end: 84.0,
+      draw(ctx, s) {
+        drawComicStageBg(ctx, '#1D1438', '#0D081C', { floorColor: '#17102E', floorY: 410, t: s.time });
+        drawGeoff(ctx, 210, 338, { scale: 1.2, bounce: s.beat.bounce, pose: 'offer', t: s.time });
+        drawSpeechBubble(ctx, 210, 185, 'VUOI UN PREMIO?', { bg: '#FFFFFF' });
+        drawCinemaAudience(ctx, 635, 345, { excited: false, t: s.time, bounce: s.beat.bounce });
+        drawSpeechBubble(ctx, 635, 185, 'NAH... VOGLIAMO I TRAILER!', { bg: PALETTE.gold, maxWidth: 280 });
+      }
+    },
+    {
+      id: 'only-trailers',
+      label: '09 • Solo per i Trailer!',
+      start: 84.0,
+      end: 93.5,
+      draw(ctx, s) {
+        drawComicStageBg(ctx, '#261142', '#0D071B', {
+          sunburst: true,
+          floorColor: '#1B1034',
+          floorY: 410,
+          stars: true,
+          t: s.time
+        });
+        drawSpeedLines(ctx, s.time, 'rgba(255, 214, 112, 0.32)');
+        drawCinemaAudience(ctx, 480, 355, { excited: true, t: s.time, bounce: s.beat.bounce });
+        drawComicBurst(ctx, 480, 138, 86 + s.beat.pulse * 12, 'TRAILER!!', PALETTE.coral, -0.05, '#FFFFFF');
+      }
+    },
+    {
+      id: 'world-premiere',
+      label: '10 • WORLD PREMIERE!',
+      start: 93.5,
+      end: 101.0,
+      draw(ctx, s) {
+        drawComicStageBg(ctx, '#380E1E', '#120612', {
+          sunburst: true,
+          sunburstColor: 'rgba(255, 91, 61, 0.2)',
+          floorColor: '#1C0A18',
+          floorY: 415,
+          stars: true,
+          t: s.time
+        });
+        drawSpeedLines(ctx, s.time, 'rgba(255, 214, 112, 0.5)');
+        const pop = easeOutBack(s.localTime / 0.65);
+        ctx.save();
+        ctx.translate(VIRTUAL_W / 2, 195);
+        ctx.scale(pop * (1 + s.beat.pulse * 0.08), pop * (1 + s.beat.pulse * 0.08));
+        roundRectPath(ctx, -260, -68, 520, 136, 22);
+        strokeAndFill(ctx, PALETTE.coral, 6);
+        roundRectPath(ctx, -244, -52, 488, 104, 14);
+        strokeAndFill(ctx, '#130D22', 3.5);
+        ctx.fillStyle = PALETTE.gold;
+        ctx.font = '900 54px "Barlow Condensed", "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('WORLD PREMIERE!', 0, 4, 456);
+        ctx.restore();
+        drawPizzino(ctx, 210, 338 - s.beat.bounce * 18, { scale: 1.0, pose: 'jump', mood: 'stars', t: s.time });
+        drawBuddy(ctx, 750, 355, { shirt: PALETTE.cyan, bounce: s.beat.bounce, cheer: true, t: s.time });
+      }
+    },
+    {
+      id: 'trailer-marathon',
+      label: '11 • Maratona World Premiere!',
+      start: 101.0,
+      end: 126.0,
+      draw(ctx, s) {
+        drawComicStageBg(ctx, '#120C28', '#090616', { stars: true, floorColor: '#181132', floorY: 420, t: s.time });
+        drawFakeTrailerMontage(ctx, VIRTUAL_W / 2, 200, s.localTime, s.beat);
+        drawPizzino(ctx, 185, 360 - s.beat.bounce * 12, { scale: 0.92, pose: 'jump', mood: 'stars', t: s.time });
+        drawBuddy(ctx, 775, 370, { shirt: PALETTE.goldDeep, hatColor: PALETTE.coral, scale: 0.9, bounce: s.beat.bounce, cheer: true, t: s.time });
+      }
+    },
+    {
+      id: 'line-to-la',
+      label: '12 • Linea a Los Angeles!',
+      start: 126.0,
+      end: 131.5,
+      draw(ctx, s) {
+        drawComicStageBg(ctx, '#141B3E', '#0B0E24', { stars: true, floorColor: '#151A36', floorY: 405, t: s.time });
+        drawGameBadge(ctx, 215, 84, 'PIZZARCADE • ITALIA', PALETTE.gold);
+        drawGameBadge(ctx, 745, 84, 'LOS ANGELES • USA', PALETTE.cyan);
+
+        drawSatelliteDish(ctx, 215, 365, s.time, false);
+        drawSatelliteDish(ctx, 745, 365, s.time, true);
+
+        // Bouncing signal dot flying Italia -> LA!
+        const sigX = lerp(255, 705, (s.time * 0.85) % 1);
+        const sigY = 250 - Math.sin(((s.time * 0.85) % 1) * Math.PI) * 95;
+        ctx.strokeStyle = 'rgba(53, 230, 201, 0.45)';
+        ctx.setLineDash([8, 8]);
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(255, 250);
+        ctx.quadraticCurveTo(480, 120, 705, 250);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        drawStar(ctx, sigX, sigY, 6, 18, 9, PALETTE.gold, 2.5);
+
+        drawPizzino(ctx, 125, 335, { scale: 0.9, pose: 'wave', mood: 'happy', t: s.time });
+        drawGeoff(ctx, 845, 342, { scale: 1.0, bounce: s.beat.bounce, pose: 'host', t: s.time });
+      }
+    },
+    {
+      id: 'amaze-us-geoff',
+      label: '13 • Dai Geoff, Stupiscici!',
+      start: 131.5,
+      end: 138.0,
+      draw(ctx, s) {
+        drawComicStageBg(ctx, '#291547', '#110A22', {
+          sunburst: true,
+          floorColor: '#1D1438',
+          floorY: 405,
+          spotlights: true,
+          t: s.time
+        });
+        drawGeoff(ctx, 370, 330, { scale: 1.3, bounce: s.beat.bounce, pose: 'cheer', t: s.time });
+        drawPizzino(ctx, 640, 322 - s.beat.bounce * 14, { scale: 1.15, pose: 'point', flipX: true, mood: 'stars', t: s.time });
+        drawComicBurst(ctx, 210, 185, 64, 'WOW!', PALETTE.cyan, -0.1);
+        drawSpeechBubble(ctx, 640, 175, 'STUPISCICI GEOFF!', { bg: PALETTE.gold });
+      }
+    },
+    {
+      id: 'see-you-next-year',
+      label: '14 • Al Prossimo Anno!',
+      start: 138.0,
+      end: 147.0,
+      draw(ctx, s) {
+        drawComicStageBg(ctx, '#22154A', '#0D081D', {
+          sunburst: true,
+          floorColor: '#1A1136',
+          floorY: 405,
+          stars: true,
+          spotlights: true,
+          t: s.time
+        });
+        drawConfetti(ctx, s.time, 20);
+        // Cute calendar flipping 2026 -> 2027!
+        ctx.save();
+        ctx.translate(745, 225);
+        roundRectPath(ctx, -64, -52, 128, 108, 12);
+        strokeAndFill(ctx, '#FFFFFF', 4);
+        roundRectPath(ctx, -64, -52, 128, 32, 12);
+        strokeAndFill(ctx, PALETTE.coral, 4);
+        ctx.fillStyle = INK;
+        ctx.font = '900 40px "Barlow Condensed", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(s.localTime > 4.2 ? '2027!' : '2026', 0, 30);
+        ctx.restore();
+
+        drawBuddy(ctx, 210, 345, { shirt: PALETTE.cyan, bounce: s.beat.bounce, cheer: true, prop: 'slice', t: s.time });
+        drawPizzino(ctx, 430, 315 - s.beat.bounce * 18, { scale: 1.24, pose: 'wave', mood: 'love', costume: 'host', t: s.time });
+        drawSpeechBubble(ctx, 430, 165, 'GRAZIE A TUTTI!!', { bg: PALETTE.gold });
+      }
+    },
+    {
+      id: 'outro-finale',
+      label: '15 • Sipario & Arrivederci!',
+      start: 147.0,
+      end: OUTRO_DURATION_SEC + 1,
+      draw(ctx, s) {
+        drawComicStageBg(ctx, '#2A144C', '#0A0616', {
+          sunburst: true,
+          floorColor: '#1A1134',
+          floorY: 405,
+          stars: true,
+          spotlights: true,
+          t: s.time
+        });
+        [
+          { x: 185, y: 140, color: PALETTE.gold },
+          { x: 775, y: 130, color: PALETTE.cyan },
+          { x: 480, y: 105, color: PALETTE.coral }
+        ].forEach((fw, idx) => {
+          drawStar(ctx, fw.x, fw.y, 10, 42 + Math.sin(s.time * 5 + idx) * 10, 15, fw.color, 3);
+        });
+
+        drawEmptyPizzaBox(ctx, 595, 368, 1.15);
+        drawBuddy(ctx, 210, 345, { shirt: PALETTE.coral, hatColor: PALETTE.gold, bounce: s.beat.bounce, cheer: true, t: s.time });
+        drawBuddy(ctx, 765, 345, { shirt: PALETTE.cyan, bounce: s.beat.bounce, cheer: true, t: s.time });
+        drawPizzino(ctx, 415, 312 - s.beat.bounce * 18, {
+          scale: 1.28,
+          pose: 'wave',
+          mood: 'happy',
+          costume: 'host',
+          t: s.time
+        });
+        ctx.save();
+        ctx.translate(VIRTUAL_W / 2, 130);
+        roundRectPath(ctx, -235, -36, 470, 72, 18);
+        strokeAndFill(ctx, PALETTE.gold, 4.5);
+        ctx.fillStyle = INK;
+        ctx.font = '900 38px "Barlow Condensed", "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('ARRIVEDERCI AL 2027!', 0, 2, 430);
+        ctx.restore();
+      }
+    }
+  ];
+
+  class PostShowClipPlayer extends CartoonClipPlayer {
+    constructor(options) {
+      super({
+        ...options,
+        storyDuration: OUTRO_DURATION_SEC,
+        bpm: 128,
+        scenes: OUTRO_SCENES,
+        lyricCues: OUTRO_LYRICS
+      });
+    }
+  }
+
+  window.PizzArcade = window.PizzArcade || {};
+  window.PizzArcade.OUTRO_DURATION_SEC = OUTRO_DURATION_SEC;
+  window.PizzArcade.PostShowClipPlayer = PostShowClipPlayer;
+})();
