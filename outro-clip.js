@@ -280,6 +280,100 @@
     ctx.restore();
   }
 
+  let cachedWorldPremierCubes = null;
+
+  /**
+   * Lazily samples the stacked "WORLD / PREMIER" silhouette into deterministic
+   * 8-bit pixel cubes so both forward playback and timeline scrubbing match.
+   */
+  function getWorldPremierCubes() {
+    if (cachedWorldPremierCubes) return cachedWorldPremierCubes;
+
+    const sampleW = 192;
+    const sampleH = 108;
+    const step = 4;
+    const off = document.createElement('canvas');
+    off.width = sampleW;
+    off.height = sampleH;
+    const octx = off.getContext('2d');
+    if (!octx) {
+      cachedWorldPremierCubes = [];
+      return cachedWorldPremierCubes;
+    }
+
+    octx.fillStyle = '#FFFFFF';
+    octx.textAlign = 'center';
+    octx.textBaseline = 'middle';
+    octx.font = '900 44px "Barlow Condensed", "Segoe UI", sans-serif';
+    octx.fillText('WORLD', sampleW / 2, sampleH * 0.31, sampleW - 12);
+    octx.fillText('PREMIER', sampleW / 2, sampleH * 0.71, sampleW - 12);
+
+    const data = octx.getImageData(0, 0, sampleW, sampleH).data;
+    const palette = [PALETTE.gold, PALETTE.coral, PALETTE.cyan, PALETTE.cheese, '#FFFFFF'];
+    const cubes = [];
+
+    for (let gy = 0; gy < sampleH; gy += step) {
+      for (let gx = 0; gx < sampleW; gx += step) {
+        const idx = ((gy + 1) * sampleW + (gx + 1)) * 4 + 3;
+        if (data[idx] > 110) {
+          const nx = (gx + step * 0.5 - sampleW / 2) / (sampleW / 2); // -1..1
+          const ny = (gy + step * 0.5 - sampleH / 2) / (sampleH / 2); // -1..1
+          const hash = Math.abs(Math.sin(gx * 12.9898 + gy * 78.233) * 43758.5453) % 1;
+          const dist = Math.max(0.18, Math.hypot(nx, ny));
+          const speed = 110 + Math.pow(hash, 1.3) * 520;
+          cubes.push({
+            ox: (gx + step * 0.5 - sampleW / 2) * (VIRTUAL_W / sampleW),
+            oy: (gy + step * 0.5 - sampleH / 2) * (VIRTUAL_H / sampleH),
+            vx: (nx / dist) * speed + (hash - 0.5) * 160,
+            vy: (ny / dist) * speed - 160 - hash * 160,
+            size: 16 + Math.floor(hash * 9),
+            rotSpeed: (hash - 0.5) * 6,
+            color: palette[Math.floor(hash * palette.length) % palette.length]
+          });
+        }
+      }
+    }
+
+    cachedWorldPremierCubes = cubes;
+    return cubes;
+  }
+
+  function drawWorldPremierText(ctx, zoom, shakeX, shakeY) {
+    ctx.save();
+    ctx.translate(VIRTUAL_W / 2 + shakeX, VIRTUAL_H / 2 + shakeY);
+    ctx.scale(zoom, zoom);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 118px "Barlow Condensed", "Segoe UI", sans-serif';
+
+    const lines = [
+      { text: 'WORLD', y: -56 },
+      { text: 'PREMIER', y: 58 }
+    ];
+
+    // Retro 8-bit stepped extrusion shadow
+    lines.forEach((ln) => {
+      ctx.fillStyle = '#130D22';
+      ctx.fillText(ln.text, 10, ln.y + 10, 480);
+      ctx.fillStyle = PALETTE.coral;
+      ctx.fillText(ln.text, 5, ln.y + 5, 480);
+
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 11;
+      ctx.strokeStyle = INK;
+      ctx.strokeText(ln.text, 0, ln.y, 480);
+
+      const grad = ctx.createLinearGradient(0, ln.y - 45, 0, ln.y + 45);
+      grad.addColorStop(0, '#FFFFFF');
+      grad.addColorStop(0.45, PALETTE.gold);
+      grad.addColorStop(1, PALETTE.coral);
+      ctx.fillStyle = grad;
+      ctx.fillText(ln.text, 0, ln.y, 480);
+    });
+
+    ctx.restore();
+  }
+
   const OUTRO_LYRICS = [
     { t0: 0.0, t1: 6.2, text: 'LEVEL COMPLETE! ♪ Oh-oh-oh... ♪', accent: PALETTE.gold },
     { t0: 6.2, t1: 29.5, text: '♪ Cerimonia conclusa — Pizza finita e premi serviti! ♪', accent: PALETTE.cyan },
@@ -290,8 +384,8 @@
     { t0: 63.0, t1: 67.2, text: 'PizzArcade Awards! Lo show vero finisce qua!', accent: PALETTE.gold },
     { t0: 67.2, t1: 72.5, text: 'Adesso tocca a Geoff con i suoi TGA!', accent: PALETTE.cyan },
     { t0: 72.5, t1: 84.0, text: 'Dei suoi premi non ci importa, lo sanno tutti ormai...', accent: PALETTE.coral },
-    { t0: 84.0, t1: 93.5, text: 'Noi lo guardiamo solo per i trailer che ci dà!', accent: PALETTE.gold },
-    { t0: 93.5, t1: 101.0, text: '★ WORLD PREMIERE! ★', accent: PALETTE.coral },
+    { t0: 84.0, t1: 95.6, text: 'Noi lo guardiamo solo per i trailer che ci dà!', accent: PALETTE.gold },
+    { t0: 95.6, t1: 101.0, text: '★ WORLD PREMIERE! ★', accent: PALETTE.coral },
     { t0: 101.0, t1: 126.0, text: '♪ Carrellata di World Premiere sui maxischermi! ♪', accent: PALETTE.cyan },
     { t0: 126.0, t1: 131.5, text: 'Linea allo studio di Los Angeles!', accent: PALETTE.gold },
     { t0: 131.5, t1: 138.0, text: 'Dai Geoff, stupiscici coi tuoi trailer!', accent: PALETTE.coral },
@@ -531,7 +625,7 @@
       id: 'only-trailers',
       label: '09 • Solo per i Trailer!',
       start: 84.0,
-      end: 93.5,
+      end: 95.6,
       draw(ctx, s) {
         drawComicStageBg(ctx, '#261142', '#0D071B', {
           sunburst: true,
@@ -547,35 +641,105 @@
     },
     {
       id: 'world-premiere',
-      label: '10 • WORLD PREMIERE!',
-      start: 93.5,
+      label: '10 • WORLD PREMIER!',
+      start: 95.6,
       end: 101.0,
       draw(ctx, s) {
-        drawComicStageBg(ctx, '#380E1E', '#120612', {
+        const BOOM_AT = 2.3;
+        drawComicStageBg(ctx, '#380E1E', '#0B0614', {
           sunburst: true,
-          sunburstColor: 'rgba(255, 91, 61, 0.2)',
-          floorColor: '#1C0A18',
-          floorY: 415,
+          sunburstColor: 'rgba(255, 91, 61, 0.22)',
+          floorColor: null,
           stars: true,
           t: s.time
         });
-        drawSpeedLines(ctx, s.time, 'rgba(255, 214, 112, 0.5)');
-        const pop = easeOutBack(s.localTime / 0.65);
-        ctx.save();
-        ctx.translate(VIRTUAL_W / 2, 195);
-        ctx.scale(pop * (1 + s.beat.pulse * 0.08), pop * (1 + s.beat.pulse * 0.08));
-        roundRectPath(ctx, -260, -68, 520, 136, 22);
-        strokeAndFill(ctx, PALETTE.coral, 6);
-        roundRectPath(ctx, -244, -52, 488, 104, 14);
-        strokeAndFill(ctx, '#130D22', 3.5);
-        ctx.fillStyle = PALETTE.gold;
-        ctx.font = '900 54px "Barlow Condensed", "Segoe UI", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('WORLD PREMIERE!', 0, 4, 456);
-        ctx.restore();
-        drawPizzino(ctx, 210, 338 - s.beat.bounce * 18, { scale: 1.0, pose: 'jump', mood: 'stars', t: s.time });
-        drawBuddy(ctx, 750, 355, { shirt: PALETTE.cyan, bounce: s.beat.bounce, cheer: true, t: s.time });
+        drawSpeedLines(ctx, s.time, 'rgba(255, 214, 112, 0.45)');
+
+        if (s.localTime < BOOM_AT) {
+          // Phase 1: Full-screen "WORLD PREMIER" rushing toward the camera!
+          const p = clamp(s.localTime / BOOM_AT, 0, 1);
+          const zoom = lerp(0.24, 1.85, Math.pow(p, 1.65));
+          const rumble = !s.reducedMotion && p > 0.65 ? (p - 0.65) * 26 : 0;
+          const sx = rumble ? Math.sin(s.time * 55) * rumble : 0;
+          const sy = rumble ? Math.cos(s.time * 47) * rumble : 0;
+
+          // Warp lines radiating from screen center
+          ctx.save();
+          ctx.translate(VIRTUAL_W / 2, VIRTUAL_H / 2);
+          ctx.strokeStyle = 'rgba(53, 230, 201, 0.35)';
+          ctx.lineWidth = 3;
+          for (let r = 0; r < 16; r++) {
+            const ang = (r * Math.PI * 2) / 16;
+            const inner = 70 + p * 120;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(ang) * inner, Math.sin(ang) * inner);
+            ctx.lineTo(Math.cos(ang) * 580, Math.sin(ang) * 580);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          drawWorldPremierText(ctx, zoom, sx, sy);
+        } else {
+          // Phase 2: Shatter into chunky 8-bit pixel cubes!
+          const et = s.localTime - BOOM_AT;
+
+          // Cheering Pizzino & buddy behind the 8-bit cube shower
+          drawPizzino(ctx, 225, 345 - s.beat.bounce * 18, { scale: 1.0, pose: 'jump', mood: 'stars', t: s.time });
+          drawBuddy(ctx, 735, 360, { shirt: PALETTE.cyan, bounce: s.beat.bounce, cheer: true, t: s.time });
+
+          if (s.reducedMotion) {
+            drawWorldPremierText(ctx, 1.15, 0, 0);
+          } else {
+            // Expanding 8-bit square shockwave
+            if (et < 0.75) {
+              const ringR = 90 + et * 760;
+              ctx.save();
+              ctx.globalAlpha = clamp(1 - et / 0.75, 0, 1);
+              ctx.strokeStyle = PALETTE.gold;
+              ctx.lineWidth = 10;
+              ctx.strokeRect(
+                VIRTUAL_W / 2 - ringR,
+                VIRTUAL_H / 2 - ringR * 0.62,
+                ringR * 2,
+                ringR * 1.24
+              );
+              ctx.restore();
+            }
+
+            // Render deterministic 8-bit cubes flying from the letters!
+            const cubes = getWorldPremierCubes();
+            const grav = 380;
+            for (let i = 0; i < cubes.length; i++) {
+              const c = cubes[i];
+              const cx = VIRTUAL_W / 2 + c.ox * 0.88 + c.vx * et;
+              const cy = VIRTUAL_H / 2 + c.oy * 0.88 + c.vy * et + 0.5 * grav * et * et;
+              if (cx < -40 || cx > VIRTUAL_W + 40 || cy > VIRTUAL_H + 40) continue;
+
+              const alpha = clamp(1 - Math.max(0, et - 1.9) / 1.2, 0, 1);
+              if (alpha <= 0.02) continue;
+
+              ctx.save();
+              ctx.globalAlpha = alpha;
+              ctx.translate(cx, cy);
+              ctx.rotate(c.rotSpeed * et);
+              const half = c.size / 2;
+              ctx.fillStyle = INK;
+              ctx.fillRect(-half - 2, -half - 2, c.size + 4, c.size + 4);
+              ctx.fillStyle = c.color;
+              ctx.fillRect(-half, -half, c.size, c.size);
+              // Crisp 8-bit bevel highlight
+              ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+              ctx.fillRect(-half, -half, c.size, Math.max(3, Math.floor(c.size * 0.25)));
+              ctx.restore();
+            }
+
+            // Initial boom flash
+            if (et < 0.22) {
+              ctx.fillStyle = `rgba(255, 245, 210, ${((1 - et / 0.22) * 0.75).toFixed(2)})`;
+              ctx.fillRect(0, 0, VIRTUAL_W, VIRTUAL_H);
+            }
+          }
+        }
       }
     },
     {
