@@ -5,6 +5,7 @@
     ShowAudioEngine,
     PreShowClipPlayer,
     PostShowClipPlayer,
+    PizzinoCompanion,
     STORY_DURATION_SEC,
     OUTRO_DURATION_SEC,
     createIconSvg,
@@ -15,6 +16,7 @@
 const STORAGE_KEY = 'pizzarcade_awards_2026_revealed_v1';
 const DATA_URL = './data/winners.json';
 const SHOW_UNLOCK_AT_MS = Date.parse('2026-12-10T12:00:00+01:00');
+const KONAMI_SEQUENCE = ['p', 'i', 'z', 'z', 'i', 'n', 'o'];
 const audioEngine = new ShowAudioEngine();
 
 const SUSPENSE_DURATION_MS = 3000;
@@ -31,6 +33,8 @@ const state = {
   pendingRevealContext: null,
   confettiFrame: null,
   isCountdownOpen: true,
+  konamiUnlocked: false,
+  konamiBuffer: [],
   countdownTimer: null,
   hasStartedShowExperience: false,
   isIntroOpen: false,
@@ -39,6 +43,8 @@ const state = {
   outroTransitionTimer: null,
   clipPlayer: null,
   outroClipPlayer: null,
+  pizzino: null,
+  pizzinoEnterTimer: null,
   isScrubbingClip: false,
   isScrubbingOutroClip: false,
   particleFrames: {
@@ -200,6 +206,18 @@ function isGotyCategory(category) {
 function isGotyRevealed() {
   const goty = getGotyCategory();
   return Boolean(goty && state.revealedIds.has(goty.id));
+}
+
+function getRevealedCount() {
+  return state.categories.filter((c) => state.revealedIds.has(c.id)).length;
+}
+
+function areAllCategoriesRevealed() {
+  return state.categories.length > 0 && getRevealedCount() >= state.categories.length;
+}
+
+function isFinalJacketReady() {
+  return state.categories.length > 1 && getRevealedCount() >= state.categories.length - 1;
 }
 
 function updateConcludeUI() {
@@ -403,6 +421,7 @@ function handleCardClick(category, cardButton, isKeyboard) {
 
     if (shouldAnimateSuspense) {
       cardButton.classList.add('is-activating');
+      state.pizzino?.onCardOpening(category);
       state.pendingModalTimer = window.setTimeout(() => {
         state.pendingModalTimer = null;
         cardButton.classList.remove('is-activating');
@@ -573,6 +592,15 @@ function finalizeWinnerReveal(category, cardButton, withCelebration) {
   }
 
   audioEngine.playCategoryWinner(category);
+  const allRevealed = areAllCategoriesRevealed() && isGotyRevealed();
+  const diamondReady = isFinalJacketReady();
+  const isDefinitiveGoty = isGotyCategory(category) && allRevealed;
+  state.pizzino?.onWinnerRevealed(category, {
+    withCelebration,
+    isDefinitiveGoty,
+    allRevealed,
+    diamondReady
+  });
 }
 
 function openWinnerModal(category, triggerEl, withCelebration, restoreFocus = false) {
@@ -617,6 +645,7 @@ function openWinnerModal(category, triggerEl, withCelebration, restoreFocus = fa
     });
 
     audioEngine.playSuspenseRoll(SUSPENSE_DURATION_MS / 1000);
+    state.pizzino?.onSuspenseStart(category);
 
     // Spotlight sweep across candidates over the 3-second buildup
     const nominees = category.nominees;
@@ -631,6 +660,7 @@ function openWinnerModal(category, triggerEl, withCelebration, restoreFocus = fa
           activeItem.classList.add('is-spotlight');
         }
         audioEngine.playSpotlightTick(hopIdx);
+        state.pizzino?.onSuspenseHop(nominees[nomineeIdx], hopIdx);
       }, ms);
       state.suspenseTimers.push(timerId);
     });
@@ -648,7 +678,7 @@ function openWinnerModal(category, triggerEl, withCelebration, restoreFocus = fa
   }
 }
 
-function closeWinnerModal(immediate = false) {
+function closeWinnerModal(immediate = false, notifyCompanion = true) {
   if (dom.modal.hidden) return;
 
   clearSuspenseTimers();
@@ -659,6 +689,15 @@ function closeWinnerModal(immediate = false) {
   document.body.classList.remove('modal-open');
   stopConfetti();
   audioEngine.stopWinnerAudio();
+
+  if (notifyCompanion && state.pizzino) {
+    state.pizzino.onModalClose({
+      revealedCount: getRevealedCount(),
+      totalCount: state.categories.length,
+      gotyRevealed: isGotyRevealed(),
+      diamondReady: isFinalJacketReady()
+    });
+  }
 
   const finalizeClose = () => {
     dom.modal.hidden = true;
@@ -773,6 +812,9 @@ function revealAllCards() {
   });
   updateProgressUI();
   updateConcludeUI();
+  state.pizzino?.onRevealAll({
+    diamondUnlocked: isFinalJacketReady()
+  });
 }
 
 function resetAllCards() {
@@ -780,7 +822,7 @@ function resetAllCards() {
     clearTimeout(state.pendingModalTimer);
     state.pendingModalTimer = null;
   }
-  closeWinnerModal(true);
+  closeWinnerModal(true, false);
   closeOutroCurtain();
   state.revealedIds.clear();
   saveRevealedSet();
@@ -791,6 +833,7 @@ function resetAllCards() {
   });
   updateProgressUI();
   updateConcludeUI();
+  state.pizzino?.onResetAll();
 }
 
 function getCurtainCanvas(key) {
@@ -1026,8 +1069,22 @@ function playShowFromIntro() {
 
   if (prefersReducedMotion()) {
     finalizeHide();
+    state.pizzino?.enterStage({
+      diamondUnlocked: isFinalJacketReady()
+    });
   } else {
     state.introTransitionTimer = window.setTimeout(finalizeHide, 520);
+    if (state.pizzinoEnterTimer) {
+      clearTimeout(state.pizzinoEnterTimer);
+    }
+    state.pizzinoEnterTimer = window.setTimeout(() => {
+      state.pizzinoEnterTimer = null;
+      if (!state.isIntroOpen && !state.isOutroOpen) {
+        state.pizzino?.enterStage({
+          diamondUnlocked: isFinalJacketReady()
+        });
+      }
+    }, 240);
   }
 
   updateShowUI();
@@ -1039,12 +1096,17 @@ function openOutroCurtain() {
     state.outroTransitionTimer = null;
   }
 
+  if (state.pizzinoEnterTimer) {
+    clearTimeout(state.pizzinoEnterTimer);
+    state.pizzinoEnterTimer = null;
+  }
+
   if (state.pendingModalTimer) {
     clearTimeout(state.pendingModalTimer);
     state.pendingModalTimer = null;
   }
 
-  closeWinnerModal(true);
+  closeWinnerModal(true, false);
 
   const goty = getGotyCategory();
   if (dom.outroGotyCard && dom.outroGotyWinnerName && dom.outroGotyWinnerVotes) {
@@ -1093,6 +1155,21 @@ function openOutroCurtain() {
     });
   });
 
+  if (prefersReducedMotion()) {
+    state.pizzino?.enterOutro({
+      diamondUnlocked: isFinalJacketReady()
+    });
+  } else {
+    state.pizzinoEnterTimer = window.setTimeout(() => {
+      state.pizzinoEnterTimer = null;
+      if (state.isOutroOpen) {
+        state.pizzino?.enterOutro({
+          diamondUnlocked: isFinalJacketReady()
+        });
+      }
+    }, 260);
+  }
+
   updateShowUI();
 }
 
@@ -1130,8 +1207,24 @@ function closeOutroCurtain() {
 
   if (prefersReducedMotion()) {
     finalizeHide();
+    state.pizzino?.enterStage({
+      fromOutro: true,
+      diamondUnlocked: isFinalJacketReady()
+    });
   } else {
     state.outroTransitionTimer = window.setTimeout(finalizeHide, 520);
+    if (state.pizzinoEnterTimer) {
+      clearTimeout(state.pizzinoEnterTimer);
+    }
+    state.pizzinoEnterTimer = window.setTimeout(() => {
+      state.pizzinoEnterTimer = null;
+      if (!state.isOutroOpen && !state.isIntroOpen) {
+        state.pizzino?.enterStage({
+          fromOutro: true,
+          diamondUnlocked: isFinalJacketReady()
+        });
+      }
+    }, 240);
   }
 
   updateShowUI();
@@ -1157,6 +1250,7 @@ function bindEvents() {
         updateShowUI();
       }
       audioEngine.playCategoryWinner(active);
+      state.pizzino?.onReplayAudio();
     }
   });
 
@@ -1166,6 +1260,10 @@ function bindEvents() {
     }
     audioEngine.toggleShow();
     updateShowUI();
+    state.pizzino?.onAudioStateChange({
+      isShowRunning: audioEngine.isShowRunning,
+      isMuted: audioEngine.isMuted
+    });
   });
 
   if (dom.heroShowBtn) {
@@ -1176,6 +1274,10 @@ function bindEvents() {
       const wasRunning = audioEngine.isShowRunning;
       audioEngine.toggleShow();
       updateShowUI();
+      state.pizzino?.onAudioStateChange({
+        isShowRunning: audioEngine.isShowRunning,
+        isMuted: audioEngine.isMuted
+      });
       if (!wasRunning && dom.categoriesSection) {
         dom.categoriesSection.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
       }
@@ -1185,6 +1287,12 @@ function bindEvents() {
   dom.muteToggleBtn.addEventListener('click', () => {
     audioEngine.toggleMute();
     updateShowUI();
+    if (!state.isIntroOpen && !state.isOutroOpen) {
+      state.pizzino?.onAudioStateChange({
+        isShowRunning: audioEngine.isShowRunning,
+        isMuted: audioEngine.isMuted
+      });
+    }
   });
 
   if (dom.introPlayBtn) {
@@ -1480,7 +1588,40 @@ function applyWinnersPayload(payload) {
 }
 
 function isShowUnlocked() {
-  return Date.now() >= SHOW_UNLOCK_AT_MS;
+  return state.konamiUnlocked || Date.now() >= SHOW_UNLOCK_AT_MS;
+}
+
+function handleKonamiKeydown(event) {
+  if (!state.isCountdownOpen || state.konamiUnlocked) return;
+  if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+
+  const target = event.target;
+  if (
+    target instanceof HTMLElement &&
+    (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+  ) {
+    return;
+  }
+
+  const key = String(event.key || '').toLowerCase();
+  if (!key) return;
+
+  state.konamiBuffer.push(key);
+  if (state.konamiBuffer.length > KONAMI_SEQUENCE.length) {
+    state.konamiBuffer.shift();
+  }
+
+  const matched =
+    state.konamiBuffer.length === KONAMI_SEQUENCE.length &&
+    KONAMI_SEQUENCE.every((expected, idx) => state.konamiBuffer[idx] === expected);
+
+  if (matched) {
+    state.konamiUnlocked = true;
+    state.konamiBuffer = [];
+    document.removeEventListener('keydown', handleKonamiKeydown);
+    audioEngine.playFlip();
+    syncCountdownGate();
+  }
 }
 
 function renderCountdownValues(remainingMs) {
@@ -1526,6 +1667,7 @@ function dismissCountdownGate(animateExit) {
     state.countdownTimer = null;
   }
   document.removeEventListener('visibilitychange', syncCountdownGate);
+  document.removeEventListener('keydown', handleKonamiKeydown);
   state.isCountdownOpen = false;
   stopCurtainParticles('countdown');
 
@@ -1600,24 +1742,28 @@ async function startShowExperience() {
     state.outroClipPlayer.setReducedMotion(prefersReducedMotion());
   }
 
+  if (PizzinoCompanion && !state.pizzino) {
+    state.pizzino = new PizzinoCompanion({
+      isReducedMotion: prefersReducedMotion,
+      getOutroClipTime: () =>
+        state.outroClipPlayer
+          ? state.outroClipPlayer.getCurrentTimeAndDuration().time
+          : audioEngine.getOutroPlaybackState()?.currentTime || 0
+    });
+  }
+
   audioEngine.startIntro();
   updateShowUI();
 
   try {
-    const { payload, isFallback } = await loadWinnersData(DATA_URL);
+    const { payload } = await loadWinnersData(DATA_URL);
     applyWinnersPayload(payload);
-    if (isFallback) {
-      dom.loadError.classList.add('is-fallback');
-      if (dom.loadErrorText) {
-        dom.loadErrorText.innerHTML =
-          'Apertura diretta via <code>file://</code>: stai visualizzando i dati locali di fallback. Per leggere le modifiche a <code>data/winners.json</code> avvia un piccolo server locale (es. <code>npx serve</code>) oppure carica qui il file JSON.';
-      }
-      dom.loadError.hidden = false;
-    }
   } catch (err) {
     console.error('Errore nel caricamento di winners.json:', err);
-    dom.loadError.classList.remove('is-fallback');
-    dom.loadError.hidden = false;
+    if (dom.loadError) {
+      dom.loadError.classList.remove('is-fallback');
+      dom.loadError.hidden = false;
+    }
   }
 }
 
@@ -1650,6 +1796,7 @@ function init() {
   startCurtainParticles('countdown');
   state.countdownTimer = window.setInterval(syncCountdownGate, 250);
   document.addEventListener('visibilitychange', syncCountdownGate);
+  document.addEventListener('keydown', handleKonamiKeydown);
 }
 
   init();

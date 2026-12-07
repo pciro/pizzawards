@@ -482,7 +482,7 @@ footer {
 }
 
 .hero__title {
-  margin: 0 0 14px;
+  margin: 0 0 24px;
   font-family: var(--font-display);
   font-weight: 800;
   line-height: 0.92;
@@ -3323,6 +3323,60 @@ footer {
 .site-footer__links a:hover {
   color: var(--gold-bright);
   text-decoration: underline;
+}
+
+/* ==========================================================================
+   INTERACTIVE PIZZINO COMPANION
+   ========================================================================== */
+
+.pizzino-stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1120;
+  pointer-events: none;
+}
+
+.pizzino-stage.is-outro {
+  z-index: 1250;
+}
+
+.pizzino-hitbox {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1121;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: grab;
+  appearance: none;
+}
+
+.pizzino-hitbox.is-outro {
+  z-index: 1251;
+}
+
+.pizzino-hitbox.is-grabbed {
+  cursor: grabbing;
+}
+
+.pizzino-hitbox:focus {
+  outline: none;
+}
+
+.pizzino-hitbox:focus-visible {
+  outline: 2px dashed rgba(255, 214, 112, 0.75);
+  outline-offset: 4px;
 }
 
 /* ==========================================================================

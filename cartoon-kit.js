@@ -322,7 +322,13 @@
       mood = 'happy',
       costume = 'none',
       t = 0,
-      flipX = false
+      flipX = false,
+      walkPhase = null,
+      dangleSwing = 0,
+      shadowY = 74,
+      shadowScale = 1,
+      shadowAlpha = 0.28,
+      sweat = false
     } = opts;
 
     ctx.save();
@@ -330,22 +336,29 @@
     ctx.rotate(rot);
     ctx.scale((flipX ? -1 : 1) * scale * (1 + squash), scale * (1 - squash));
 
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
-    ctx.beginPath();
-    ctx.ellipse(0, 74, 40, 9, 0, 0, Math.PI * 2);
-    ctx.fill();
+    if (shadowAlpha > 0 && shadowScale > 0) {
+      ctx.fillStyle = `rgba(0, 0, 0, ${shadowAlpha})`;
+      ctx.beginPath();
+      ctx.ellipse(0, shadowY, 40 * shadowScale, 9 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     ctx.strokeStyle = INK;
     ctx.lineWidth = 5;
     ctx.lineCap = 'round';
+    const wp = walkPhase !== null ? walkPhase : t * 10;
     const walkSwing = pose === 'run' ? Math.sin(t * 16) * 16 : pose === 'dance' ? Math.sin(t * 10) * 9 : 0;
 
-    const drawShoe = (lx, ly) => {
+    const drawShoe = (lx, ly, tilt = 0) => {
+      ctx.save();
+      ctx.translate(lx + 4, ly);
+      if (tilt) ctx.rotate(tilt);
       ctx.beginPath();
-      ctx.ellipse(lx + 4, ly, 12, 7, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 12, 7, 0, 0, Math.PI * 2);
       strokeAndFill(ctx, PALETTE.coral, 3.5);
       ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(lx - 4, ly + 2, 16, 3);
+      ctx.fillRect(-8, 2, 16, 3);
+      ctx.restore();
     };
 
     if (pose === 'sit') {
@@ -357,6 +370,62 @@
       ctx.stroke();
       drawShoe(-26, 61);
       drawShoe(26, 61);
+    } else if (pose === 'walk' || (pose === 'run' && walkPhase !== null)) {
+      const isRun = pose === 'run';
+      const strideAmp = isRun ? 21 : 15;
+      const liftAmp = isRun ? 14 : 10;
+      const leftStep = Math.sin(wp) * strideAmp;
+      const rightStep = -Math.sin(wp) * strideAmp;
+      const leftLift = Math.max(0, Math.cos(wp)) * liftAmp;
+      const rightLift = Math.max(0, -Math.cos(wp)) * liftAmp;
+      const leftFootX = -13 + leftStep;
+      const leftFootY = 66 - leftLift;
+      const rightFootX = 13 + rightStep;
+      const rightFootY = 66 - rightLift;
+      ctx.beginPath();
+      ctx.moveTo(-13, 38);
+      ctx.quadraticCurveTo(-15 + leftStep * 0.4, 52 - leftLift * 0.4, leftFootX, leftFootY);
+      ctx.moveTo(13, 38);
+      ctx.quadraticCurveTo(15 + rightStep * 0.4, 52 - rightLift * 0.4, rightFootX, rightFootY);
+      ctx.stroke();
+      drawShoe(leftFootX, leftFootY + 3, -leftLift * (isRun ? 0.036 : 0.03));
+      drawShoe(rightFootX, rightFootY + 3, -rightLift * (isRun ? 0.036 : 0.03));
+    } else if (pose === 'dangle') {
+      const sway = dangleSwing * 14;
+      const swayB = sway + Math.sin(t * 7) * 4;
+      const swayA = sway - Math.sin(t * 7) * 4;
+      ctx.beginPath();
+      ctx.moveTo(-14, 38);
+      ctx.quadraticCurveTo(-16 + swayA * 0.4, 56, -15 + swayA, 73);
+      ctx.moveTo(14, 38);
+      ctx.quadraticCurveTo(16 + swayB * 0.4, 56, 15 + swayB, 73);
+      ctx.stroke();
+      drawShoe(-15 + swayA, 76, 0.22);
+      drawShoe(15 + swayB, 76, 0.22);
+    } else if (pose === 'struggle') {
+      const kick = Math.sin(t * 28);
+      const kickL = -18 + Math.cos(t * 20) * 12;
+      const kickR = 18 - Math.cos(t * 20) * 12;
+      const liftL = Math.max(0, kick) * 14;
+      const liftR = Math.max(0, -kick) * 14;
+      ctx.beginPath();
+      ctx.moveTo(-14, 38);
+      ctx.lineTo(kickL, 68 - liftL);
+      ctx.moveTo(14, 38);
+      ctx.lineTo(kickR, 68 - liftR);
+      ctx.stroke();
+      drawShoe(kickL, 71 - liftL, -0.25);
+      drawShoe(kickR, 71 - liftR, 0.25);
+    } else if (pose === 'suspense') {
+      const jitter = Math.sin(t * 26) * 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-14, 38);
+      ctx.lineTo(-15, 64 + jitter);
+      ctx.moveTo(14, 38);
+      ctx.lineTo(15, 64 - jitter);
+      ctx.stroke();
+      drawShoe(-15, 67 + jitter);
+      drawShoe(15, 67 - jitter);
     } else {
       ctx.beginPath();
       ctx.moveTo(-14, 38);
@@ -372,24 +441,79 @@
       ? -0.95 + Math.sin(t * 12) * 0.35
       : pose === 'dance'
         ? Math.sin(t * 9) * 0.6
-        : 0.25;
+        : pose === 'walk'
+          ? Math.sin(wp) * 0.85
+          : 0.25;
 
     const drawArm = (sx, sy, ex, ey) => {
+      const cx = (sx + ex) * 0.5;
+      const cy = (sy + ey) * 0.5 + 8;
       ctx.beginPath();
       ctx.moveTo(sx, sy);
-      ctx.quadraticCurveTo((sx + ex) * 0.5, (sy + ey) * 0.5 + 8, ex, ey);
+      ctx.quadraticCurveTo(cx, cy, ex, ey);
       ctx.strokeStyle = INK;
       ctx.lineWidth = 5;
       ctx.stroke();
+
+      if (costume === 'diamond') {
+        const u = 0.66;
+        const inv = 1 - u;
+        const mx = inv * inv * sx + 2 * inv * u * cx + u * u * ex;
+        const my = inv * inv * sy + 2 * inv * u * cy + u * u * ey;
+        const scx = sx + u * (cx - sx);
+        const scy = sy + u * (cy - sy);
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.quadraticCurveTo(scx, scy, mx, my);
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 14;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        ctx.strokeStyle = '#BAEFFF';
+        ctx.lineWidth = 8.5;
+        ctx.stroke();
+      }
+
       ctx.beginPath();
       ctx.arc(ex, ey, 9, 0, Math.PI * 2);
       strokeAndFill(ctx, '#FFFFFF', 3.5);
     };
 
-    const leftHandX = pose === 'jump' ? -58 : pose === 'wave' ? -56 : -50;
-    const leftHandY = pose === 'jump' || pose === 'wave' ? -24 + Math.sin(t * 12) * 10 : 12 + waveAngle * 14;
-    const rightHandX = pose === 'point' ? 66 : pose === 'jump' ? 58 : 52;
-    const rightHandY = pose === 'point' ? -10 : pose === 'jump' ? -24 - Math.sin(t * 12) * 10 : 12 - waveAngle * 14;
+    let leftHandX = pose === 'jump' ? -58 : pose === 'wave' ? -56 : -50;
+    let leftHandY = pose === 'jump' || pose === 'wave' ? -24 + Math.sin(t * 12) * 10 : 12 + waveAngle * 14;
+    let rightHandX = pose === 'point' ? 66 : pose === 'jump' ? 58 : 52;
+    let rightHandY = pose === 'point' ? -10 : pose === 'jump' ? -24 - Math.sin(t * 12) * 10 : 12 - waveAngle * 14;
+
+    if (pose === 'walk' || (pose === 'run' && walkPhase !== null)) {
+      const isRun = pose === 'run';
+      const armSwing = Math.sin(wp) * (isRun ? 19 : 14);
+      leftHandX = -46 - armSwing;
+      leftHandY = (isRun ? 8 : 14) - Math.abs(Math.sin(wp)) * (isRun ? 10 : 6);
+      rightHandX = 46 - armSwing;
+      rightHandY = (isRun ? 8 : 14) - Math.abs(Math.cos(wp)) * (isRun ? 10 : 6);
+    } else if (pose === 'dangle') {
+      if (mood === 'sad' || mood === 'resigned') {
+        leftHandX = -38 + dangleSwing * 6;
+        leftHandY = 34;
+        rightHandX = 38 + dangleSwing * 6;
+        rightHandY = 34;
+      } else {
+        leftHandX = -56;
+        leftHandY = -22 + Math.sin(t * 20) * 12;
+        rightHandX = 56;
+        rightHandY = -22 - Math.sin(t * 20) * 12;
+      }
+    } else if (pose === 'struggle') {
+      leftHandX = -56 + Math.cos(t * 24) * 9;
+      leftHandY = -12 + Math.sin(t * 26) * 20;
+      rightHandX = 56 - Math.cos(t * 24) * 9;
+      rightHandY = -12 - Math.sin(t * 26) * 20;
+    } else if (pose === 'suspense') {
+      leftHandX = -38;
+      leftHandY = -2 + Math.sin(t * 18) * 3;
+      rightHandX = 38;
+      rightHandY = -2 - Math.sin(t * 18) * 3;
+    }
 
     drawArm(-30, 8, leftHandX, leftHandY);
     drawArm(30, 8, rightHandX, rightHandY);
@@ -484,7 +608,38 @@
         ctx.stroke();
       } else if (mood === 'stars') {
         drawStar(ctx, ex, eyeY, 5, 11, 5, PALETTE.gold, 2.5);
-      } else if (blink) {
+      } else if (mood === 'struggle') {
+        const dir = idx === 0 ? 1 : -1;
+        ctx.beginPath();
+        ctx.moveTo(ex - dir * 7, eyeY - 6);
+        ctx.lineTo(ex + dir * 5, eyeY);
+        ctx.lineTo(ex - dir * 7, eyeY + 6);
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+      } else if (mood === 'dizzy') {
+        ctx.beginPath();
+        ctx.ellipse(ex, eyeY, 9.5, 11.5, 0, 0, Math.PI * 2);
+        strokeAndFill(ctx, '#FFFFFF', 3);
+        ctx.beginPath();
+        const spin = t * 10 * (idx === 0 ? 1 : -1);
+        for (let a = 0; a < Math.PI * 3.4; a += 0.35) {
+          const r = (a / (Math.PI * 3.4)) * 7;
+          const sx = ex + Math.cos(a + spin) * r;
+          const sy = eyeY + Math.sin(a + spin) * r;
+          if (a === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      } else if (mood === 'sleepy') {
+        ctx.beginPath();
+        ctx.arc(ex, eyeY - 1, 7.5, 0.12 * Math.PI, 0.88 * Math.PI);
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 3.2;
+        ctx.stroke();
+      } else if (blink && mood !== 'shocked' && mood !== 'nervous') {
         ctx.beginPath();
         ctx.moveTo(ex - 8, eyeY);
         ctx.lineTo(ex + 8, eyeY);
@@ -492,19 +647,66 @@
         ctx.lineWidth = 3.5;
         ctx.stroke();
       } else {
+        const isSadOrResigned = mood === 'sad' || mood === 'resigned';
+        const isNervous = mood === 'nervous';
+        const eyeH = isSadOrResigned ? 10.5 : isNervous ? 13 : 12.5;
         ctx.beginPath();
-        ctx.ellipse(ex, eyeY, 9.5, 12.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(ex, eyeY, 9.5, eyeH, 0, 0, Math.PI * 2);
         strokeAndFill(ctx, '#FFFFFF', 3);
         ctx.fillStyle = INK;
-        const lookX = mood === 'shocked' ? 0 : Math.sin(t * 2.2) * 2.2;
+        const lookX = mood === 'shocked'
+          ? 0
+          : isNervous
+            ? Math.sin(t * 9) * 3.4
+            : isSadOrResigned
+              ? 0
+              : Math.sin(t * 2.2) * 2.2;
+        const lookY = isSadOrResigned ? 3.5 : 1;
+        const pupilR = mood === 'shocked' || isNervous ? 3.2 : 4.5;
         ctx.beginPath();
-        ctx.arc(ex + lookX, eyeY + 1, mood === 'shocked' ? 3.2 : 4.5, 0, Math.PI * 2);
+        ctx.arc(ex + lookX, eyeY + lookY, pupilR, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#FFFFFF';
         ctx.beginPath();
-        ctx.arc(ex + lookX - 1.5, eyeY - 1, 1.8, 0, Math.PI * 2);
+        ctx.arc(ex + lookX - 1.5, eyeY + lookY - 2, 1.8, 0, Math.PI * 2);
         ctx.fill();
-        if (mood === 'cool' || mood === 'hype') {
+        if (isSadOrResigned) {
+          // Heavy resigned upper eyelid
+          ctx.beginPath();
+          ctx.ellipse(ex, eyeY - 4.5, 9.2, 5.2, idx === 0 ? -0.22 : 0.22, Math.PI, Math.PI * 2);
+          ctx.closePath();
+          ctx.fillStyle = PALETTE.cheese;
+          ctx.fill();
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          if (idx === 0) {
+            ctx.moveTo(ex - 9, eyeY - 3);
+            ctx.lineTo(ex + 8, eyeY - 8);
+          } else {
+            ctx.moveTo(ex - 8, eyeY - 8);
+            ctx.lineTo(ex + 9, eyeY - 3);
+          }
+          ctx.stroke();
+          if (mood === 'sad') {
+            ctx.fillStyle = PALETTE.cyan;
+            ctx.beginPath();
+            ctx.arc(ex + (idx === 0 ? -6 : 6), eyeY + 8, 2.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (isNervous) {
+          ctx.beginPath();
+          if (idx === 0) {
+            ctx.moveTo(ex - 8, eyeY - 12);
+            ctx.lineTo(ex + 7, eyeY - 16);
+          } else {
+            ctx.moveTo(ex - 7, eyeY - 16);
+            ctx.lineTo(ex + 8, eyeY - 12);
+          }
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = 2.8;
+          ctx.stroke();
+        } else if (mood === 'cool' || mood === 'hype') {
           ctx.beginPath();
           ctx.moveTo(ex - 8, eyeY - 14);
           ctx.lineTo(ex + 8, idx === 0 ? eyeY - 11 : eyeY - 16);
@@ -553,6 +755,31 @@
       ctx.beginPath();
       ctx.ellipse(0, mouthY + 3, 7, 10, 0, 0, Math.PI * 2);
       strokeAndFill(ctx, '#8F1D2C', 3);
+    } else if (mood === 'struggle') {
+      const chomp = 4 + Math.abs(Math.sin(t * 18)) * 3;
+      roundRectPath(ctx, -11, mouthY - 2, 22, 7 + chomp, 5);
+      strokeAndFill(ctx, '#8F1D2C', 3);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(-8, mouthY - 1, 16, 3);
+    } else if (mood === 'sad' || mood === 'resigned') {
+      ctx.beginPath();
+      ctx.arc(0, mouthY + 11, 9, 1.18 * Math.PI, 1.82 * Math.PI);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+    } else if (mood === 'nervous' || mood === 'dizzy') {
+      ctx.beginPath();
+      const wobble = Math.sin(t * 14) * 1.5;
+      ctx.moveTo(-9, mouthY + 4 + wobble);
+      ctx.quadraticCurveTo(-4, mouthY + 1 - wobble, 0, mouthY + 4 + wobble);
+      ctx.quadraticCurveTo(4, mouthY + 7 - wobble, 9, mouthY + 4 + wobble);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+    } else if (mood === 'sleepy') {
+      ctx.beginPath();
+      ctx.ellipse(0, mouthY + 4, 4 + Math.sin(t * 2) * 1, 4.5 + Math.sin(t * 2) * 1.2, 0, 0, Math.PI * 2);
+      strokeAndFill(ctx, '#8F1D2C', 2.5);
     } else {
       ctx.beginPath();
       ctx.arc(0, mouthY - 2, 11, 0.15 * Math.PI, 0.85 * Math.PI);
@@ -563,8 +790,96 @@
       ctx.fillRect(-7, mouthY + 1, 14, 3);
     }
 
-    if (costume === 'host' || costume === 'spy') {
-      const tieColor = costume === 'spy' ? '#1E1A2E' : PALETTE.coral;
+    if (sweat) {
+      [
+        { sx: 46, sy: -36, phase: 0 },
+        { sx: -48, sy: -26, phase: 0.5 }
+      ].forEach((drop) => {
+        const cyc = (t * 1.8 + drop.phase) % 1;
+        const dx = drop.sx + (drop.sx > 0 ? 1 : -1) * cyc * 14;
+        const dy = drop.sy - Math.sin(cyc * Math.PI) * 10 + cyc * 12;
+        ctx.save();
+        ctx.globalAlpha = Math.sin(cyc * Math.PI);
+        ctx.beginPath();
+        ctx.moveTo(dx, dy - 7);
+        ctx.quadraticCurveTo(dx + 6, dy + 2, dx, dy + 7);
+        ctx.quadraticCurveTo(dx - 6, dy + 2, dx, dy - 7);
+        ctx.closePath();
+        strokeAndFill(ctx, PALETTE.cyan, 2);
+        ctx.restore();
+      });
+    }
+
+    if (costume === 'diamond') {
+      // Crisp V-neck dress shirt under the diamond tuxedo
+      ctx.beginPath();
+      ctx.moveTo(-13, 12);
+      ctx.lineTo(13, 12);
+      ctx.lineTo(0, 41);
+      ctx.closePath();
+      strokeAndFill(ctx, '#FFFFFF', 2.5);
+
+      const jacketGrad = ctx.createLinearGradient(-34, 6, 34, 46);
+      jacketGrad.addColorStop(0, '#7CE8FF');
+      jacketGrad.addColorStop(0.5, '#F4FCFF');
+      jacketGrad.addColorStop(1, '#84DCFF');
+
+      [-1, 1].forEach((side) => {
+        // Jacket panel hugging the pizza slice contour
+        ctx.beginPath();
+        ctx.moveTo(side * 36, 7);
+        ctx.quadraticCurveTo(side * 25, 9, side * 12, 13);
+        ctx.lineTo(side * 3, 40);
+        ctx.lineTo(side * 5, 45);
+        ctx.quadraticCurveTo(side * 25, 29, side * 36, 7);
+        ctx.closePath();
+        strokeAndFill(ctx, jacketGrad, 3.2);
+
+        // Satin diamond lapel
+        ctx.beginPath();
+        ctx.moveTo(side * 12, 13);
+        ctx.lineTo(side * 20, 17);
+        ctx.lineTo(side * 4, 37);
+        ctx.closePath();
+        strokeAndFill(ctx, '#FFFFFF', 2);
+
+        // Shimmering diamond sequins
+        [
+          { dx: side * 24, dy: 16, ph: 0.2 },
+          { dx: side * 17, dy: 26, ph: 1.4 },
+          { dx: side * 10, dy: 34, ph: 2.6 }
+        ].forEach((sq) => {
+          const glow = 0.45 + 0.55 * Math.abs(Math.sin(t * 7 + sq.ph + side));
+          ctx.save();
+          ctx.translate(sq.dx, sq.dy);
+          ctx.fillStyle = glow > 0.78 ? '#FFFFFF' : PALETTE.cyan;
+          ctx.beginPath();
+          ctx.moveTo(0, -3.5);
+          ctx.lineTo(3, 0);
+          ctx.lineTo(0, 3.5);
+          ctx.lineTo(-3, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        });
+      });
+
+      // Twinkling 4-point diamond stars over jacket
+      [
+        { sx: -26, sy: 12, ph: 0 },
+        { sx: 27, sy: 15, ph: 1.7 },
+        { sx: -13, sy: 33, ph: 3.1 },
+        { sx: 15, sy: 29, ph: 4.5 }
+      ].forEach((sp) => {
+        const pulse = Math.max(0, Math.sin(t * 6.5 + sp.ph));
+        if (pulse > 0.22) {
+          drawStar(ctx, sp.sx, sp.sy, 4, 2.5 + pulse * 5.2, 1.2 + pulse * 1.6, '#FFFFFF', 1.5);
+        }
+      });
+    }
+
+    if (costume === 'host' || costume === 'spy' || costume === 'diamond') {
+      const tieColor = costume === 'spy' ? '#1E1A2E' : costume === 'diamond' ? PALETTE.cyan : PALETTE.coral;
       ctx.beginPath();
       ctx.moveTo(0, 26);
       ctx.lineTo(-14, 18);
@@ -577,7 +892,7 @@
       strokeAndFill(ctx, tieColor, 2.5);
       ctx.beginPath();
       ctx.arc(0, 26, 4.5, 0, Math.PI * 2);
-      strokeAndFill(ctx, PALETTE.gold, 2);
+      strokeAndFill(ctx, costume === 'diamond' ? '#FFFFFF' : PALETTE.gold, 2);
     }
 
     if (costume === 'shinobi') {

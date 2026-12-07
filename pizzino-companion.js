@@ -1,0 +1,1872 @@
+/**
+ * PizzArcade Awards 2026 — Interactive Walking "Pizzino" Show Companion
+ * Follows the central show live, walks naturally across the viewport, reacts to
+ * card suspense/winner reveals, performs autonomous idle antics, and supports
+ * touch-first grab & drag with funny reactions when moved out of the way.
+ */
+(() => {
+  'use strict';
+
+  const kit = window.PizzArcade?.CartoonKit;
+  if (!kit) return;
+
+  const {
+    INK,
+    PALETTE,
+    clamp,
+    lerp,
+    easeOutBack,
+    roundRectPath,
+    strokeAndFill,
+    drawPizzino,
+    drawMusicNotes
+  } = kit;
+
+  const CARRY_FLAVORS = ['help', 'struggle', 'resigned'];
+
+  const CARRY_QUIPS = {
+    help: [
+      'AIUTOOO!!',
+      'METTIMI GIÙÙÙ!',
+      'STO VOLANDOOO!',
+      'NON SONO DA MANGIARE!',
+      'SOCCORSO PIZZA!!'
+    ],
+    struggle: [
+      'EHI! GIÙ LE MANI!',
+      'MI DIMENOOO!',
+      'LASCIAMI LA CROSTA!',
+      'NON MI SPOSTARE!',
+      'FETTA RIBELLE!!'
+    ],
+    resigned: [
+      'Vabbè... spostami pure...',
+      'Ok, ho capito, do fastidio...',
+      'Mi rassegno...',
+      'Addio bel posticino...',
+      'Sigh... sempre io...'
+    ],
+    dizzy: [
+      'WOOAAAH! BASTAAA!',
+      'GIRA TUTTOOO!',
+      'MAL DI PIZZAAA!'
+    ]
+  };
+
+  const DROP_QUIPS = {
+    help: ['PFUI! SALVO!', 'SONO ATTERRATO!', 'CHE SPAVENTO!'],
+    struggle: ['CE L\'HO FATTA!', 'COSÌ IMPARI!', 'LIBERO!!'],
+    resigned: ['Eccomi qui, buono...', 'Qui non do fastidio, giuro.', 'Almeno è comodo...'],
+    dizzy: ['Fermi tutti... gira ancora...', 'Tutto a posto? Ok!']
+  };
+
+  const POKE_QUIPS = [
+    'EHI! SOLLETICO!',
+    'CIAO CAPO!',
+    'OCCHIO AL PEPERONI!',
+    'FORZA COMMUNITY!',
+    'TAP TAP! 🍕',
+    'SONO CARICO!'
+  ];
+
+  const SUSPENSE_HOP_QUIPS = [
+    'RULLO DI TAMBURI...',
+    'OCCHIOOO!',
+    'FORSE QUESTO?!',
+    'MI TREMA LA CROSTA!',
+    'SUSPENSE!!',
+    'CI SIAMO QUASI!'
+  ];
+
+  const IDLE_COSPLAYS = [
+    { costume: 'link', mood: 'hype', pose: 'point', text: 'Hyah! Modalità Link!' },
+    { costume: 'shinobi', mood: 'cool', pose: 'idle', text: 'Pizza Ninja!' },
+    { costume: 'racer', mood: 'cool', pose: 'dance', text: 'A tavoletta!' },
+    { costume: 'wolverine', mood: 'hype', pose: 'jump', text: 'SNIKT! Che grinta!' },
+    { costume: 'angel', mood: 'love', pose: 'wave', text: 'Fetta santa oggi!' },
+    { costume: 'spy', mood: 'cool', pose: 'idle', text: 'Agente 00-Mozzarella.' }
+  ];
+
+  const IDLE_CHILL_QUIPS = [
+    'Scegli una categoria!',
+    'Io tifo per tutti!',
+    'Mmm... ho fame. Aspetta!',
+    'Niente ananas sulla pizza!',
+    'Chi prenderà il GOTY?',
+    'Faccio due passi...'
+  ];
+
+  const OUTRO_SONG_COMMENTS = [
+    {
+      t0: 0,
+      t1: 29.5,
+      lines: [
+        'Guarda che cartone vuoto!',
+        'Oh-oh-oh PizzArcade! ♪',
+        'Zero briciole rimaste ahah!'
+      ]
+    },
+    {
+      t0: 29.5,
+      t1: 63.0,
+      lines: [
+        'Povero Geoff in America ahah!',
+        'I premi veri li abbiam dati noi!',
+        'La festicciola di Geoff!!'
+      ]
+    },
+    {
+      t0: 63.0,
+      t1: 95.6,
+      lines: [
+        'Vero! Solo per i trailer!',
+        'Che ritornello clamoroso! ♪',
+        'Dei suoi premi non ci importa!'
+      ]
+    },
+    {
+      t0: 95.6,
+      t1: 126.0,
+      lines: [
+        'WORLD PREMIERE!! 😱',
+        'Voglio giocare a Space Cat 2099!',
+        'Ma quello è Grand Theft Vespa?!',
+        'Pizza Souls IV sembra tostissimo!'
+      ]
+    },
+    {
+      t0: 126.0,
+      t1: 165.0,
+      lines: [
+        'Dai Geoff, facci vedere i trailer!',
+        'Ci vediamo l\'anno prossimo! 🍕',
+        'Grazie a tutti, show pazzesco!'
+      ]
+    }
+  ];
+
+  const OUTRO_DANCE_QUIPS = [
+    '♪ Che ritmo questa sigla! ♪',
+    'Passi di danza tattici!',
+    'Oh-oh-oh PizzArcade! ♪',
+    'Balliamo sul Post-Show!'
+  ];
+
+  const CATEGORY_SPECIAL_REACTIONS = {
+    'best-ongoing': {
+      pose: 'struggle',
+      mood: 'struggle',
+      bg: PALETTE.coral,
+      text: 'giuria di Me**a',
+      noBurst: true
+    },
+    'best-art-direction': {
+      pose: 'jump',
+      mood: 'shocked',
+      bg: PALETTE.coral,
+      text: 'ma che gusti di $&@£$! che avete',
+      noBurst: true
+    },
+    'best-adaptation': {
+      pose: 'idle',
+      mood: 'resigned',
+      bg: '#E8E3F5',
+      text: 'Srsly?',
+      noBurst: true
+    },
+    'best-multiplayer': {
+      pose: 'sit',
+      mood: 'resigned',
+      bg: '#E8E3F5',
+      text: 'LoL vabè',
+      noBurst: true
+    },
+    'best-narrative': {
+      pose: 'point',
+      mood: 'cool',
+      bg: PALETTE.gold,
+      text: 'sarebbe pure un bel gioco se avesse un gameplay',
+      noBurst: true
+    },
+    'most-anticipated': {
+      pose: 'wave',
+      mood: 'hype',
+      bg: PALETTE.cyan,
+      text: "ahah io lo sapevo, ho sbirciato dietro l'HTML",
+      noBurst: false
+    }
+  };
+
+  function wrapBubbleText(ctx, text, maxLineW) {
+    const words = String(text || '').split(/\s+/).filter(Boolean);
+    if (words.length === 0) return [''];
+    const lines = [];
+    let current = words[0];
+    for (let i = 1; i < words.length; i++) {
+      const candidate = `${current} ${words[i]}`;
+      if (ctx.measureText(candidate).width <= maxLineW) {
+        current = candidate;
+      } else {
+        lines.push(current);
+        current = words[i];
+      }
+    }
+    lines.push(current);
+    return lines;
+  }
+
+  function pickRandom(list, prevValue) {
+    if (!Array.isArray(list) || list.length === 0) return '';
+    if (list.length === 1) return list[0];
+    let candidate = list[Math.floor(Math.random() * list.length)];
+    if (candidate === prevValue) {
+      candidate = list[(list.indexOf(candidate) + 1) % list.length];
+    }
+    return candidate;
+  }
+
+  function truncateLabel(text, maxLen = 18) {
+    if (!text) return '';
+    const clean = text.trim();
+    return clean.length <= maxLen ? clean : `${clean.slice(0, maxLen - 1).trim()}…`;
+  }
+
+  function resolveCategoryFlavor(category) {
+    const id = (category?.id || '').toLowerCase();
+    const en = (category?.categoryEn || '').toLowerCase();
+
+    if (id === 'game-of-the-year' || category?.featured) {
+      return {
+        costume: 'host',
+        mood: 'stars',
+        pose: 'jump',
+        text: 'GIOCO DELL\'ANNO!!'
+      };
+    }
+    if (id.includes('audio') || id.includes('score') || id.includes('music') || en.includes('music')) {
+      return {
+        costume: 'host',
+        mood: 'sing',
+        pose: 'dance',
+        notes: true,
+        text: 'CHE COLONNA SONORA!'
+      };
+    }
+    if (id.includes('racing') || id.includes('sport') || en.includes('racing')) {
+      return {
+        costume: 'racer',
+        mood: 'cool',
+        pose: 'dance',
+        text: 'A TAVOLETTA!!'
+      };
+    }
+    if (id.includes('fighting') || id.includes('action')) {
+      const useWolverine = id.includes('fighting');
+      return {
+        costume: useWolverine ? 'wolverine' : 'shinobi',
+        mood: 'hype',
+        pose: 'jump',
+        text: useWolverine ? 'BOTTE DA ORBI!' : 'CHE BOMBA!!'
+      };
+    }
+    if (id.includes('rpg') || id.includes('indie') || id.includes('art') || id.includes('narrative')) {
+      return {
+        costume: id.includes('rpg') ? 'link' : 'none',
+        mood: 'love',
+        pose: 'dance',
+        text: id.includes('art') || id.includes('indie') ? 'ARTE PURA!' : 'CAPOLAVORO!'
+      };
+    }
+    if (id.includes('anticipated')) {
+      return {
+        costume: 'host',
+        mood: 'stars',
+        pose: 'jump',
+        text: 'LO VOGLIO SUBITO!'
+      };
+    }
+    if (id.includes('multiplayer') || id.includes('ongoing') || id.includes('player')) {
+      return {
+        costume: 'host',
+        mood: 'hype',
+        pose: 'wave',
+        text: 'COMMUNITY ON FIRE!'
+      };
+    }
+    return {
+      costume: 'host',
+      mood: 'hype',
+      pose: 'dance',
+      text: 'MERITATISSIMO!'
+    };
+  }
+
+  class PizzinoCompanion {
+    constructor(options = {}) {
+      this.isReducedMotion =
+        typeof options.isReducedMotion === 'function'
+          ? options.isReducedMotion
+          : () => false;
+      this.getOutroClipTime =
+        typeof options.getOutroClipTime === 'function'
+          ? options.getOutroClipTime
+          : () => 0;
+
+      this.canvas = document.createElement('canvas');
+      this.canvas.id = 'pizzinoCanvas';
+      this.canvas.className = 'pizzino-stage';
+      this.canvas.setAttribute('aria-hidden', 'true');
+      this.canvas.hidden = true;
+
+      this.hitbox = document.createElement('button');
+      this.hitbox.type = 'button';
+      this.hitbox.id = 'pizzinoHitbox';
+      this.hitbox.className = 'pizzino-hitbox';
+      this.hitbox.hidden = true;
+      this.hitbox.setAttribute('draggable', 'false');
+      this.hitbox.setAttribute(
+        'aria-label',
+        'Pizzino, mascotte interattiva: tocca per farlo reagire o trascina per spostarlo'
+      );
+      this.hitbox.title = 'Trascinami via se do fastidio!';
+
+      document.body.append(this.canvas, this.hitbox);
+      this.ctx = this.canvas.getContext('2d');
+
+      this.viewportW = window.innerWidth || 1024;
+      this.viewportH = window.innerHeight || 768;
+      this.dpr = 1;
+
+      this.isVisible = false;
+      this.isModalOpen = false;
+      this.inOutro = false;
+      this.walkPose = 'walk';
+      this.outroStepCount = 0;
+      this.rafId = null;
+      this.lastTs = null;
+      this.elapsed = 0;
+
+      // Continuous spatial & motion state (prevents popping)
+      this.x = -80;
+      this.y = this.getDefaultFloorY();
+      this.vx = 0;
+      this.vy = 0;
+      this.targetX = null;
+      this.targetY = null;
+      this.flipX = false;
+      this.walkPhase = 0;
+      this.lastStepIndex = 0;
+      this.rot = 0;
+      this.squash = 0;
+      this.airHeight = 0;
+      this.airVy = 0;
+      this.dangleSwing = 0;
+      this.onArriveCallback = null;
+
+      // Expression & reaction state
+      this.mode = 'idle'; // idle | walk | grabbed | dropping | suspense | celebrate | sleep
+      this.pose = 'idle';
+      this.mood = 'happy';
+      this.diamondUnlocked = false;
+      this.costume = 'host';
+      this.sweat = false;
+      this.showNotes = false;
+      this.reactionUntil = 0;
+      this.lastQuip = '';
+
+      // Speech bubble state
+      this.bubble = {
+        text: '',
+        bg: '#FFFFFF',
+        until: 0,
+        bornAt: 0
+      };
+
+      // Drag & touch state
+      this.drag = null;
+      this.carryDeck = [];
+      this.lastCarryFlavor = null;
+      this.lastUserParkedAt = -Infinity;
+
+      // Idle autonomy state
+      this.lastActivityAt = performance.now();
+      this.nextIdleActionAt = performance.now() + 4500;
+      this.idleActionUntil = 0;
+
+      // Lightweight world-space particles
+      this.particles = [];
+
+      this.boundTick = (ts) => this.tick(ts);
+      this.boundResize = () => this.handleResize();
+      this.boundPointerMove = (e) => this.onPointerMove(e);
+      this.boundPointerUp = (e) => this.onPointerUp(e);
+
+      this.bindEvents();
+      this.syncCanvasSize();
+    }
+
+    getBaseCostume() {
+      return this.diamondUnlocked ? 'diamond' : 'host';
+    }
+
+    setDiamondUnlocked(unlocked) {
+      this.diamondUnlocked = Boolean(unlocked);
+      if (this.mode !== 'idle' || this.costume === 'host' || this.costume === 'diamond') {
+        this.costume = this.getBaseCostume();
+      }
+    }
+
+    getScale() {
+      if (this.viewportW < 520) return 0.54;
+      if (this.viewportW < 900) return 0.61;
+      return 0.68;
+    }
+
+    getBounds() {
+      const s = this.getScale();
+      const padX = Math.round(54 * s) + 12;
+      const topPad = Math.round(70 * s) + 14;
+      const bottomPad = Math.round(76 * s) + 10;
+      return {
+        minX: padX,
+        maxX: Math.max(padX + 20, this.viewportW - padX),
+        minY: topPad,
+        maxY: Math.max(topPad + 20, this.viewportH - bottomPad)
+      };
+    }
+
+    getDefaultFloorY() {
+      const s = this.getScale();
+      return Math.max(120, this.viewportH - Math.round(76 * s) - 16);
+    }
+
+    getHitboxSize() {
+      const s = this.getScale();
+      return {
+        w: Math.max(82, Math.round(126 * s)),
+        h: Math.max(96, Math.round(154 * s))
+      };
+    }
+
+    syncCanvasSize() {
+      this.viewportW = window.innerWidth || 1024;
+      this.viewportH = window.innerHeight || 768;
+      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.round(this.viewportW * this.dpr);
+      const targetH = Math.round(this.viewportH * this.dpr);
+      if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
+        this.canvas.width = targetW;
+        this.canvas.height = targetH;
+      }
+      if (this.ctx) {
+        this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      }
+      this.syncHitboxGeometry();
+    }
+
+    syncHitboxGeometry() {
+      const { w, h } = this.getHitboxSize();
+      const visualY = this.y - this.airHeight;
+      this.hitbox.style.width = `${w}px`;
+      this.hitbox.style.height = `${h}px`;
+      this.hitbox.style.transform = `translate3d(${Math.round(this.x - w / 2)}px, ${Math.round(visualY - h / 2)}px, 0)`;
+    }
+
+    handleResize() {
+      this.syncCanvasSize();
+      const b = this.getBounds();
+      if (this.isVisible && this.targetX === null) {
+        this.x = clamp(this.x, b.minX, b.maxX);
+        this.y = clamp(this.y, b.minY, b.maxY);
+      } else if (this.targetX !== null && this.targetY !== null) {
+        this.targetX = clamp(this.targetX, b.minX, b.maxX);
+        this.targetY = clamp(this.targetY, b.minY, b.maxY);
+      }
+      this.syncHitboxGeometry();
+    }
+
+    bindEvents() {
+      window.addEventListener('resize', this.boundResize);
+
+      // Block native touch gestures on Pizzino so dragging works smoothly on mobile/tablets
+      const preventTouchScroll = (e) => {
+        if (e.cancelable) e.preventDefault();
+      };
+      this.hitbox.addEventListener('touchstart', preventTouchScroll, { passive: false });
+      this.hitbox.addEventListener('touchmove', preventTouchScroll, { passive: false });
+
+      window.addEventListener(
+        'scroll',
+        () => {
+          if (!this.isVisible) return;
+          this.markActivity();
+          if (this.mode === 'sleep') {
+            this.wakeIfSleeping(true);
+          }
+        },
+        { passive: true }
+      );
+
+      this.hitbox.addEventListener('pointerdown', (e) => this.onPointerDown(e));
+
+      this.hitbox.addEventListener('keydown', (e) => {
+        if (!this.isVisible) return;
+        const step = 28;
+        const b = this.getBounds();
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          this.triggerPoke();
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          this.nudgeBy(-step, 0, b);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          this.nudgeBy(step, 0, b);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          this.nudgeBy(0, -step, b);
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          this.nudgeBy(0, step, b);
+        }
+      });
+    }
+
+    nudgeBy(dx, dy, bounds) {
+      const now = performance.now();
+      this.markActivity(now);
+      this.lastUserParkedAt = now;
+      this.walkTo(
+        clamp(this.x + dx, bounds.minX, bounds.maxX),
+        clamp(this.y + dy, bounds.minY, bounds.maxY),
+        { speed: 240 }
+      );
+      this.say('MI SPOSTO!', { bg: PALETTE.cyan, duration: 1500 });
+    }
+
+    pickCarryFlavor() {
+      if (this.carryDeck.length === 0) {
+        this.carryDeck = [...CARRY_FLAVORS].sort(() => Math.random() - 0.5);
+        if (this.carryDeck[0] === this.lastCarryFlavor && this.carryDeck.length > 1) {
+          this.carryDeck.push(this.carryDeck.shift());
+        }
+      }
+      const flavor = this.carryDeck.shift();
+      this.lastCarryFlavor = flavor;
+      return flavor;
+    }
+
+    attachGlobalDragListeners() {
+      window.addEventListener('pointermove', this.boundPointerMove, { passive: false });
+      window.addEventListener('pointerup', this.boundPointerUp);
+      window.addEventListener('pointercancel', this.boundPointerUp);
+    }
+
+    detachGlobalDragListeners() {
+      window.removeEventListener('pointermove', this.boundPointerMove);
+      window.removeEventListener('pointerup', this.boundPointerUp);
+      window.removeEventListener('pointercancel', this.boundPointerUp);
+    }
+
+    onPointerDown(e) {
+      if (!this.isVisible) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
+
+      const now = performance.now();
+      this.markActivity(now);
+      this.wakeIfSleeping(false);
+
+      this.targetX = null;
+      this.targetY = null;
+      this.onArriveCallback = null;
+      this.vx = 0;
+      this.vy = 0;
+
+      try {
+        this.hitbox.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if capture is unsupported
+      }
+      this.attachGlobalDragListeners();
+
+      const flavor = this.pickCarryFlavor();
+      this.drag = {
+        pointerId: e.pointerId,
+        pointerType: e.pointerType || 'mouse',
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        lastTime: now,
+        offsetX: e.clientX - this.x,
+        offsetY: e.clientY - this.y,
+        startTime: now,
+        moved: false,
+        vx: 0,
+        lastDir: 0,
+        shakeEnergy: 0,
+        flavor,
+        nextQuipSwapAt: now + 1800
+      };
+
+      this.hitbox.classList.add('is-grabbed');
+      this.mode = 'grabbed';
+      this.pose = 'dangle';
+      this.mood = 'shocked';
+      this.costume = this.getBaseCostume();
+      this.sweat = false;
+      this.showNotes = false;
+      this.airVy = 0;
+      this.squash = -0.14;
+      this.say('EH?!', { bg: PALETTE.gold, duration: 900 });
+    }
+
+    applyCarryStyle(flavor) {
+      if (flavor === 'help') {
+        this.pose = 'dangle';
+        this.mood = 'shocked';
+        this.sweat = true;
+      } else if (flavor === 'struggle') {
+        this.pose = 'struggle';
+        this.mood = 'struggle';
+        this.sweat = true;
+      } else if (flavor === 'dizzy') {
+        this.pose = 'dangle';
+        this.mood = 'dizzy';
+        this.sweat = true;
+      } else {
+        this.pose = 'dangle';
+        this.mood = Math.random() < 0.45 ? 'sad' : 'resigned';
+        this.sweat = false;
+      }
+    }
+
+    onPointerMove(e) {
+      if (!this.drag || e.pointerId !== this.drag.pointerId) return;
+      if (e.cancelable) e.preventDefault();
+
+      const now = performance.now();
+      const dt = Math.max(0.008, (now - this.drag.lastTime) / 1000);
+      const dx = e.clientX - this.drag.lastX;
+      const totalDist = Math.hypot(e.clientX - this.drag.startX, e.clientY - this.drag.startY);
+
+      if (!this.drag.moved && totalDist > 6) {
+        this.drag.moved = true;
+        this.applyCarryStyle(this.drag.flavor);
+        this.say(pickRandom(CARRY_QUIPS[this.drag.flavor], this.lastQuip), {
+          bg: this.drag.flavor === 'resigned' ? '#E8E3F5' : PALETTE.gold,
+          duration: 2400
+        });
+      }
+
+      const instVx = clamp(dx / dt, -1800, 1800);
+      this.drag.vx = lerp(this.drag.vx, instVx, 0.35);
+
+      const dir = Math.abs(dx) > 4 ? Math.sign(dx) : 0;
+      if (dir !== 0 && this.drag.lastDir !== 0 && dir !== this.drag.lastDir && Math.abs(instVx) > 360) {
+        this.drag.shakeEnergy = Math.min(5, this.drag.shakeEnergy + 1.15);
+      } else {
+        this.drag.shakeEnergy = Math.max(0, this.drag.shakeEnergy - dt * 1.9);
+      }
+      if (dir !== 0) this.drag.lastDir = dir;
+
+      if (this.drag.moved && this.drag.shakeEnergy > 2.7 && this.drag.flavor !== 'dizzy') {
+        this.drag.flavor = 'dizzy';
+        this.applyCarryStyle('dizzy');
+        this.say(pickRandom(CARRY_QUIPS.dizzy, this.lastQuip), {
+          bg: PALETTE.cyan,
+          duration: 2200
+        });
+      } else if (this.drag.moved && now > this.drag.nextQuipSwapAt) {
+        this.drag.nextQuipSwapAt = now + 2200;
+        this.say(pickRandom(CARRY_QUIPS[this.drag.flavor], this.lastQuip), {
+          bg: this.drag.flavor === 'resigned' ? '#E8E3F5' : PALETTE.gold,
+          duration: 2100
+        });
+      }
+
+      const b = this.getBounds();
+      this.x = clamp(e.clientX - this.drag.offsetX, b.minX, b.maxX);
+      this.y = clamp(e.clientY - this.drag.offsetY, b.minY + 24, b.maxY);
+
+      if (Math.abs(dx) > 1.5 && this.drag.flavor !== 'resigned') {
+        this.flipX = dx < 0;
+      }
+
+      this.drag.lastX = e.clientX;
+      this.drag.lastY = e.clientY;
+      this.drag.lastTime = now;
+      this.lastActivityAt = now;
+      this.syncHitboxGeometry();
+    }
+
+    onPointerUp(e) {
+      if (!this.drag || e.pointerId !== this.drag.pointerId) return;
+
+      const dragState = this.drag;
+      this.drag = null;
+      this.hitbox.classList.remove('is-grabbed');
+      this.detachGlobalDragListeners();
+      try {
+        if (this.hitbox.hasPointerCapture(e.pointerId)) {
+          this.hitbox.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        // Ignore if capture already released
+      }
+
+      const now = performance.now();
+      const elapsed = now - dragState.startTime;
+      this.markActivity(now);
+
+      if (!dragState.moved && elapsed < 260) {
+        this.triggerPoke();
+        return;
+      }
+
+      this.lastUserParkedAt = now;
+      this.mode = 'dropping';
+      this.airVy = -60;
+      this.sweat = false;
+      this.pose = 'idle';
+      this.mood = dragState.flavor === 'resigned' ? 'resigned' : dragState.flavor === 'dizzy' ? 'dizzy' : 'happy';
+      this.reactionUntil = now + 2600;
+      this.nextIdleActionAt = now + 13500;
+      this.say(pickRandom(DROP_QUIPS[dragState.flavor] || DROP_QUIPS.help, this.lastQuip), {
+        bg: dragState.flavor === 'resigned' ? '#FFFFFF' : PALETTE.cyan,
+        duration: 2400
+      });
+    }
+
+    triggerPoke() {
+      const now = performance.now();
+      this.markActivity(now);
+      this.mode = 'celebrate';
+      this.pose = 'jump';
+      this.mood = Math.random() < 0.35 ? 'love' : 'happy';
+      this.costume = this.getBaseCostume();
+      this.sweat = false;
+      this.airVy = 215;
+      this.squash = 0.22;
+      this.reactionUntil = now + 2000;
+      this.nextIdleActionAt = now + 7500;
+      this.say(pickRandom(POKE_QUIPS, this.lastQuip), { bg: PALETTE.gold, duration: 1900 });
+      this.spawnBurst(8, [PALETTE.gold, PALETTE.coral, PALETTE.cyan]);
+    }
+
+    markActivity(now = performance.now()) {
+      this.lastActivityAt = now;
+    }
+
+    wakeIfSleeping(withQuip = true) {
+      if (this.mode !== 'sleep') return;
+      const now = performance.now();
+      this.mode = 'idle';
+      this.pose = 'jump';
+      this.mood = 'shocked';
+      this.costume = this.getBaseCostume();
+      this.airVy = 165;
+      this.squash = 0.16;
+      this.reactionUntil = now + 1400;
+      if (withQuip) {
+        this.say('EH?! SONO SVEGLIO!', { bg: PALETTE.gold, duration: 1700 });
+      }
+    }
+
+    say(text, { bg = '#FFFFFF', duration = 2600 } = {}) {
+      if (!text) return;
+      const now = performance.now();
+      this.lastQuip = text;
+      this.bubble = {
+        text,
+        bg,
+        bornAt: now,
+        until: now + duration
+      };
+    }
+
+    spawnDust(count = 2) {
+      if (this.isReducedMotion()) return;
+      const s = this.getScale();
+      for (let i = 0; i < count; i++) {
+        this.particles.push({
+          kind: 'dust',
+          x: this.x + (this.flipX ? 12 : -12) * s + (Math.random() - 0.5) * 10,
+          y: this.y + 68 * s - this.airHeight,
+          vx: (this.flipX ? 1 : -1) * (18 + Math.random() * 24),
+          vy: -(8 + Math.random() * 18),
+          r: (3.2 + Math.random() * 3.5) * s,
+          alpha: 0.65,
+          life: 0,
+          maxLife: 0.42 + Math.random() * 0.18,
+          color: '#FFF5DF'
+        });
+      }
+    }
+
+    spawnBurst(count = 14, colors = [PALETTE.gold, PALETTE.coral, PALETTE.cyan, '#FFFFFF']) {
+      if (this.isReducedMotion()) return;
+      const s = this.getScale();
+      for (let i = 0; i < count; i++) {
+        const angle = -Math.PI + Math.random() * Math.PI * 2;
+        const speed = (65 + Math.random() * 135) * s;
+        this.particles.push({
+          kind: 'spark',
+          x: this.x,
+          y: this.y - this.airHeight - 10 * s,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 60 * s,
+          r: (3.5 + Math.random() * 4) * s,
+          rot: Math.random() * Math.PI * 2,
+          spin: (Math.random() - 0.5) * 10,
+          alpha: 1,
+          life: 0,
+          maxLife: 0.75 + Math.random() * 0.45,
+          color: colors[i % colors.length]
+        });
+      }
+    }
+
+    spawnSleepZ() {
+      if (this.isReducedMotion()) return;
+      const s = this.getScale();
+      this.particles.push({
+        kind: 'zzz',
+        x: this.x + 18 * s,
+        y: this.y - 44 * s,
+        vx: 10 + Math.random() * 8,
+        vy: -28 - Math.random() * 12,
+        r: 14 * s,
+        alpha: 0.95,
+        life: 0,
+        maxLife: 1.8,
+        color: PALETTE.cyan
+      });
+    }
+
+    walkTo(tx, ty, { speed = 155, pose = 'walk', onArrive = null } = {}) {
+      const b = this.getBounds();
+      this.targetX = clamp(tx, b.minX, b.maxX);
+      this.targetY = clamp(ty, b.minY, b.maxY);
+      this.walkSpeed = speed;
+      this.walkPose = pose === 'run' ? 'run' : 'walk';
+      this.onArriveCallback = typeof onArrive === 'function' ? onArrive : null;
+      if (this.mode !== 'grabbed') {
+        this.mode = 'walk';
+        this.pose = this.walkPose;
+        this.sweat = false;
+      }
+    }
+
+    getOutroVideoCenterX() {
+      const el = document.getElementById('outroClipCanvas');
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        if (rect.width > 0) {
+          return rect.left + rect.width * 0.5;
+        }
+      }
+      return this.viewportW * 0.68;
+    }
+
+    pickOutroSongComment() {
+      const t = Math.max(0, Number(this.getOutroClipTime()) || 0);
+      const bucket =
+        OUTRO_SONG_COMMENTS.find((entry) => t >= entry.t0 && t < entry.t1) ||
+        OUTRO_SONG_COMMENTS[0];
+      return pickRandom(bucket.lines, this.lastQuip);
+    }
+
+    enterOutro({ diamondUnlocked } = {}) {
+      this.syncCanvasSize();
+      const b = this.getBounds();
+      const floorY = clamp(this.getDefaultFloorY(), b.minY, b.maxY);
+
+      if (typeof diamondUnlocked === 'boolean') {
+        this.diamondUnlocked = diamondUnlocked;
+      }
+
+      this.inOutro = true;
+      this.isVisible = true;
+      this.isModalOpen = false;
+      this.canvas.hidden = false;
+      this.hitbox.hidden = false;
+      this.canvas.classList.add('is-outro');
+      this.hitbox.classList.add('is-outro');
+      this.drag = null;
+      this.hitbox.classList.remove('is-grabbed');
+
+      this.costume = this.getBaseCostume();
+      this.mood = 'hype';
+      this.sweat = false;
+      this.showNotes = false;
+      this.airHeight = 0;
+      this.airVy = 0;
+      this.outroStepCount = 0;
+
+      const destX = clamp(Math.min(185, this.viewportW * 0.24), b.minX, b.maxX);
+      const startDanceAndWatch = () => {
+        this.flipX = this.getOutroVideoCenterX() < this.x;
+        this.mode = 'celebrate';
+        this.pose = 'dance';
+        this.mood = 'sing';
+        this.costume = this.getBaseCostume();
+        this.showNotes = true;
+        this.reactionUntil = performance.now() + 4200;
+        this.nextIdleActionAt = performance.now() + 4400;
+        this.say('ECCOMI! SI BALLA SUL FINALE! ♪', { bg: PALETTE.gold, duration: 3000 });
+      };
+
+      if (this.isReducedMotion()) {
+        this.x = destX;
+        this.y = floorY;
+        startDanceAndWatch();
+      } else {
+        this.x = -76;
+        this.y = floorY;
+        this.flipX = false;
+        this.walkTo(destX, floorY, {
+          speed: 350,
+          pose: 'run',
+          onArrive: startDanceAndWatch
+        });
+      }
+
+      const now = performance.now();
+      this.markActivity(now);
+      this.syncHitboxGeometry();
+      this.startLoop();
+    }
+
+    enterStage({ fromOutro = false, diamondUnlocked } = {}) {
+      this.syncCanvasSize();
+      const b = this.getBounds();
+      const floorY = clamp(this.getDefaultFloorY(), b.minY, b.maxY);
+      const startFromRight = fromOutro;
+
+      if (typeof diamondUnlocked === 'boolean') {
+        this.diamondUnlocked = diamondUnlocked;
+      }
+
+      this.inOutro = false;
+      this.isVisible = true;
+      this.isModalOpen = false;
+      this.canvas.hidden = false;
+      this.hitbox.hidden = false;
+      this.canvas.classList.remove('is-outro');
+      this.hitbox.classList.remove('is-outro');
+      this.drag = null;
+      this.hitbox.classList.remove('is-grabbed');
+
+      this.costume = this.getBaseCostume();
+      this.mood = 'happy';
+      this.sweat = false;
+      this.showNotes = false;
+      this.airHeight = 0;
+      this.airVy = 0;
+
+      const destX = clamp(
+        startFromRight ? this.viewportW - Math.min(140, this.viewportW * 0.22) : Math.min(140, this.viewportW * 0.22),
+        b.minX,
+        b.maxX
+      );
+
+      if (this.isReducedMotion()) {
+        this.x = destX;
+        this.y = floorY;
+        this.mode = 'idle';
+        this.pose = 'wave';
+        this.flipX = startFromRight;
+        this.say(fromOutro ? 'RIECCOCI!' : 'ECCOMI! SI PARTE!', { bg: PALETTE.gold, duration: 3000 });
+      } else {
+        this.x = startFromRight ? this.viewportW + 76 : -76;
+        this.y = floorY;
+        this.flipX = startFromRight;
+        this.walkTo(destX, floorY, {
+          speed: 205,
+          onArrive: () => {
+            this.flipX = false;
+            this.pose = 'wave';
+            this.mood = 'happy';
+            this.reactionUntil = performance.now() + 2600;
+            this.say(fromOutro ? 'RIECCOCI SULLO STAGE!' : 'ECCOMI! SI PARTE!', {
+              bg: PALETTE.gold,
+              duration: 3000
+            });
+          }
+        });
+      }
+
+      const now = performance.now();
+      this.markActivity(now);
+      this.nextIdleActionAt = now + 7000;
+      this.syncHitboxGeometry();
+      this.startLoop();
+    }
+
+    hideForCurtain() {
+      this.inOutro = false;
+      this.isVisible = false;
+      this.drag = null;
+      this.detachGlobalDragListeners();
+      this.hitbox.classList.remove('is-grabbed', 'is-outro');
+      this.canvas.classList.remove('is-outro');
+      this.canvas.hidden = true;
+      this.hitbox.hidden = true;
+      this.particles = [];
+      this.stopLoop();
+    }
+
+    onCardOpening(category) {
+      if (!this.isVisible || this.drag) return;
+      const now = performance.now();
+      this.markActivity(now);
+      this.wakeIfSleeping(false);
+      this.mode = 'celebrate';
+      this.pose = 'jump';
+      this.mood = 'shocked';
+      this.costume = this.getBaseCostume();
+      this.sweat = false;
+      this.airVy = 130;
+      const catLabel = truncateLabel(category?.categoryIt || '', 24);
+      this.say(catLabel ? `OOOH! ${catLabel}!` : 'OOOH! APRIAMO!', {
+        bg: PALETTE.gold,
+        duration: 1400
+      });
+    }
+
+    onSuspenseStart(category) {
+      if (!this.isVisible) return;
+      const now = performance.now();
+      this.markActivity(now);
+      this.wakeIfSleeping(false);
+      this.isModalOpen = true;
+      if (this.drag) return;
+
+      this.mode = 'suspense';
+      this.pose = 'suspense';
+      this.mood = 'nervous';
+      this.costume = this.getBaseCostume();
+      this.sweat = true;
+      this.showNotes = false;
+      this.reactionUntil = now + 4500;
+
+      // Step out of the center reading zone only if the user didn't place him manually recently
+      const userRecentlyParked = now - this.lastUserParkedAt < 18000;
+      const inCenterBand =
+        this.x > this.viewportW * 0.26 &&
+        this.x < this.viewportW * 0.74;
+
+      if (!userRecentlyParked && inCenterBand && !this.isReducedMotion()) {
+        const b = this.getBounds();
+        const goLeft = this.x <= this.viewportW * 0.5;
+        const cornerX = goLeft ? b.minX + 18 : b.maxX - 18;
+        const floorY = clamp(this.getDefaultFloorY(), b.minY, b.maxY);
+        this.walkTo(cornerX, floorY, {
+          speed: 235,
+          onArrive: () => {
+            this.flipX = !goLeft;
+            this.mode = 'suspense';
+            this.pose = 'suspense';
+            this.mood = 'nervous';
+            this.sweat = true;
+          }
+        });
+      } else {
+        this.flipX = this.x > this.viewportW * 0.5;
+      }
+
+      const quip = category?.featured ? 'IL GIOCO DELL\'ANNO?!' : 'RULLO DI TAMBURI...';
+      this.say(quip, { bg: PALETTE.gold, duration: 2000 });
+    }
+
+    onSuspenseHop(nomineeName, hopIdx) {
+      if (!this.isVisible || this.drag) return;
+      const now = performance.now();
+      this.markActivity(now);
+
+      if (this.mode !== 'walk') {
+        this.mode = 'suspense';
+        this.pose = 'suspense';
+        this.mood = 'nervous';
+        this.sweat = true;
+      }
+
+      if (!this.isReducedMotion() && this.airHeight < 4) {
+        this.airVy = 95;
+      }
+
+      if (hopIdx === 2 || hopIdx === 5 || hopIdx === 7) {
+        const line =
+          hopIdx === 5 && nomineeName
+            ? `${truncateLabel(nomineeName, 22)}?!`
+            : SUSPENSE_HOP_QUIPS[hopIdx % SUSPENSE_HOP_QUIPS.length];
+        this.say(line, { bg: hopIdx === 7 ? PALETTE.coral : PALETTE.gold, duration: 1100 });
+      }
+    }
+
+    onWinnerRevealed(
+      category,
+      {
+        withCelebration = true,
+        isDefinitiveGoty = false,
+        allRevealed = false,
+        diamondReady = false
+      } = {}
+    ) {
+      if (!this.isVisible) return;
+      const now = performance.now();
+      this.markActivity(now);
+      this.wakeIfSleeping(false);
+      this.isModalOpen = true;
+
+      const wasDiamondUnlocked = this.diamondUnlocked;
+      if (diamondReady || isDefinitiveGoty || allRevealed) {
+        this.diamondUnlocked = true;
+      }
+      const justPutOnDiamond = !wasDiamondUnlocked && this.diamondUnlocked;
+
+      if (this.drag) {
+        if (this.diamondUnlocked) this.costume = 'diamond';
+        return;
+      }
+
+      this.targetX = null;
+      this.targetY = null;
+      this.onArriveCallback = null;
+      this.sweat = false;
+      this.flipX = this.x > this.viewportW * 0.55;
+
+      const specialReaction = category?.id ? CATEGORY_SPECIAL_REACTIONS[category.id] : null;
+
+      if (!withCelebration) {
+        this.mode = 'celebrate';
+        this.costume = this.getBaseCostume();
+        this.showNotes = false;
+        this.reactionUntil = now + 3500;
+        if (specialReaction) {
+          this.pose = specialReaction.pose;
+          this.mood = specialReaction.mood;
+          this.say(specialReaction.text, { bg: specialReaction.bg, duration: 4200 });
+        } else {
+          this.pose = 'wave';
+          this.mood = this.diamondUnlocked && (category?.id === 'game-of-the-year' || category?.featured) ? 'stars' : 'happy';
+          this.say(
+            this.diamondUnlocked && (category?.id === 'game-of-the-year' || category?.featured)
+              ? 'GIOCO DELL\'ANNO!! 💎'
+              : 'ECCO IL CAMPIONE!',
+            { bg: PALETTE.cyan, duration: 2400 }
+          );
+        }
+        return;
+      }
+
+      if (specialReaction) {
+        this.mode = 'celebrate';
+        this.pose = specialReaction.pose;
+        this.mood = specialReaction.mood;
+        this.costume = this.getBaseCostume();
+        this.showNotes = false;
+        this.reactionUntil = now + 5800;
+        this.nextIdleActionAt = now + 9500;
+
+        if (!this.isReducedMotion()) {
+          if (specialReaction.pose === 'jump') {
+            this.airVy = 210;
+            this.squash = 0.2;
+          }
+          if (!specialReaction.noBurst) {
+            this.spawnBurst(14, [PALETTE.cyan, PALETTE.gold, '#FFFFFF']);
+          } else if (justPutOnDiamond) {
+            this.spawnBurst(18, ['#FFFFFF', PALETTE.cyan, PALETTE.gold]);
+          }
+        }
+
+        this.say(specialReaction.text, {
+          bg: specialReaction.bg,
+          duration: 4600
+        });
+        return;
+      }
+
+      const flavor = resolveCategoryFlavor(category);
+      this.mode = 'celebrate';
+      this.pose = isDefinitiveGoty ? 'jump' : justPutOnDiamond ? 'jump' : flavor.pose;
+      this.mood = isDefinitiveGoty ? 'stars' : justPutOnDiamond ? 'stars' : flavor.mood;
+      this.costume = this.diamondUnlocked ? 'diamond' : flavor.costume;
+      this.showNotes = Boolean(flavor.notes);
+      this.reactionUntil = now + (isDefinitiveGoty || justPutOnDiamond ? 7600 : 6200);
+      this.nextIdleActionAt = now + 10000;
+
+      if (!this.isReducedMotion()) {
+        this.airVy = isDefinitiveGoty ? 340 : justPutOnDiamond || category?.featured ? 300 : 255;
+        this.squash = isDefinitiveGoty || justPutOnDiamond ? 0.28 : 0.25;
+        if (isDefinitiveGoty || justPutOnDiamond) {
+          this.spawnBurst(30, ['#FFFFFF', PALETTE.cyan, PALETTE.gold]);
+        } else {
+          this.spawnBurst(category?.featured ? 24 : 16);
+        }
+      }
+
+      let quip = isDefinitiveGoty
+        ? 'GIOCO DELL\'ANNO!! 💎'
+        : justPutOnDiamond
+          ? 'GIACCA DIAMANTATA PER IL FINALE! 💎'
+          : flavor.text;
+      if (
+        !isDefinitiveGoty &&
+        !justPutOnDiamond &&
+        !category?.featured &&
+        typeof category?.votes === 'number' &&
+        typeof category?.totalVotes === 'number' &&
+        category.totalVotes > 0 &&
+        category.votes / category.totalVotes >= 0.45
+      ) {
+        quip = 'PLEBISCITO!!';
+      } else if (!isDefinitiveGoty && !justPutOnDiamond && category?.winner && Math.random() < 0.45 && !category?.featured) {
+        quip = `VIVA ${truncateLabel(category.winner, 20).toUpperCase()}!`;
+      }
+
+      this.say(quip, {
+        bg: isDefinitiveGoty || justPutOnDiamond || category?.featured ? PALETTE.gold : PALETTE.cyan,
+        duration: isDefinitiveGoty || justPutOnDiamond ? 4500 : 3600
+      });
+    }
+
+    onReplayAudio() {
+      if (!this.isVisible || this.drag) return;
+      const now = performance.now();
+      this.markActivity(now);
+      this.wakeIfSleeping(false);
+      this.mode = 'celebrate';
+      this.pose = 'dance';
+      this.mood = 'sing';
+      this.costume = this.getBaseCostume();
+      this.sweat = false;
+      this.showNotes = true;
+      this.reactionUntil = now + 4500;
+      this.say('ALZA IL VOLUME! ♪', { bg: PALETTE.gold, duration: 2500 });
+    }
+
+    onModalClose({ revealedCount = 0, totalCount = 0, gotyRevealed = false, diamondReady = false } = {}) {
+      this.isModalOpen = false;
+      const allDone = totalCount > 0 && revealedCount >= totalCount && gotyRevealed;
+      const reached18 = totalCount > 1 && revealedCount >= totalCount - 1;
+      const wasDiamondUnlocked = this.diamondUnlocked;
+      if (diamondReady || reached18 || allDone) {
+        this.diamondUnlocked = true;
+      }
+      if (!this.isVisible || this.drag) return;
+      const now = performance.now();
+      this.markActivity(now);
+      this.sweat = false;
+      this.showNotes = false;
+      this.costume = this.getBaseCostume();
+
+      if (allDone) {
+        this.mode = 'celebrate';
+        this.pose = 'dance';
+        this.mood = 'stars';
+        this.reactionUntil = now + 5200;
+        this.spawnBurst(20, ['#FFFFFF', PALETTE.cyan, PALETTE.gold]);
+        this.say('TUTTE SVELATE!! 💎', { bg: PALETTE.gold, duration: 3600 });
+      } else if (this.diamondUnlocked && (!wasDiamondUnlocked || !gotyRevealed)) {
+        this.mode = 'celebrate';
+        this.pose = 'wave';
+        this.mood = 'stars';
+        this.reactionUntil = now + 4400;
+        this.spawnBurst(18, ['#FFFFFF', PALETTE.cyan, PALETTE.gold]);
+        this.say('PRONTO PER L\'ULTIMO REVEAL! 💎', { bg: PALETTE.gold, duration: 3600 });
+      } else if (gotyRevealed) {
+        this.mode = 'celebrate';
+        this.pose = 'wave';
+        this.mood = 'hype';
+        this.reactionUntil = now + 3800;
+        this.say('IL GRAN FINALE CI ASPETTA!', { bg: PALETTE.gold, duration: 3200 });
+      } else {
+        this.mode = 'idle';
+        this.pose = 'wave';
+        this.mood = 'happy';
+        this.reactionUntil = now + 2200;
+        this.nextIdleActionAt = now + 5500;
+        this.say(pickRandom(['AVANTI LA PROSSIMA!', 'CHI APRIAMO ORA?', 'AVANTI TUTTA!'], this.lastQuip), {
+          bg: '#FFFFFF',
+          duration: 2100
+        });
+      }
+    }
+
+    onAudioStateChange({ isShowRunning, isMuted }) {
+      if (!this.isVisible || this.drag) return;
+      const now = performance.now();
+      this.markActivity(now);
+      this.wakeIfSleeping(false);
+      if (isMuted) {
+        this.mode = 'idle';
+        this.pose = 'idle';
+        this.mood = 'resigned';
+        this.showNotes = false;
+        this.reactionUntil = now + 2200;
+        this.say('MODALITÀ SILENZIO!', { bg: '#E8E3F5', duration: 2000 });
+      } else if (isShowRunning) {
+        this.mode = 'celebrate';
+        this.pose = 'dance';
+        this.mood = 'sing';
+        this.showNotes = true;
+        this.reactionUntil = now + 3800;
+        this.say('ECCO LA SIGLA! ♪', { bg: PALETTE.cyan, duration: 2400 });
+      } else {
+        this.showNotes = false;
+        this.pose = 'idle';
+        this.mood = 'happy';
+        this.say('PAUSA SIGLA!', { bg: '#FFFFFF', duration: 1800 });
+      }
+    }
+
+    onRevealAll({ diamondUnlocked = false } = {}) {
+      if (diamondUnlocked) {
+        this.diamondUnlocked = true;
+      }
+      if (!this.isVisible || this.drag) return;
+      const now = performance.now();
+      this.markActivity(now);
+      this.wakeIfSleeping(false);
+      this.mode = 'celebrate';
+      this.pose = 'jump';
+      this.mood = this.diamondUnlocked ? 'stars' : 'shocked';
+      this.costume = this.getBaseCostume();
+      this.sweat = false;
+      this.airVy = 260;
+      this.reactionUntil = now + 4200;
+      this.spawnBurst(24, this.diamondUnlocked ? ['#FFFFFF', PALETTE.cyan, PALETTE.gold] : undefined);
+      this.say(this.diamondUnlocked ? 'TUTTI SVELATI!! 💎' : 'TUTTI SVELATI?! WOW!', {
+        bg: PALETTE.gold,
+        duration: 3200
+      });
+    }
+
+    onResetAll() {
+      this.diamondUnlocked = false;
+      if (!this.isVisible || this.drag) return;
+      const now = performance.now();
+      this.markActivity(now);
+      this.wakeIfSleeping(false);
+      this.isModalOpen = false;
+      this.mode = 'celebrate';
+      this.pose = 'idle';
+      this.mood = 'dizzy';
+      this.costume = 'host';
+      this.showNotes = false;
+      this.sweat = false;
+      this.reactionUntil = now + 2600;
+      this.say('RESET! SI RICOMINCIA!', { bg: PALETTE.cyan, duration: 2600 });
+    }
+
+    runOutroAutonomy(now) {
+      if (this.isReducedMotion()) return;
+      const b = this.getBounds();
+      const userParkedRecently = now - this.lastUserParkedAt < 15000;
+      this.outroStepCount += 1;
+
+      // Alternate between looking at the video screen to comment on the song and dancing
+      const cycle = this.outroStepCount % 3;
+      if (cycle === 1 || (cycle === 0 && (userParkedRecently || Math.random() >= 0.3))) {
+        const videoCenterX = this.getOutroVideoCenterX();
+        this.flipX = videoCenterX < this.x;
+        this.mode = 'idle';
+        this.costume = this.getBaseCostume();
+        this.pose = cycle === 1 ? 'point' : 'idle';
+        this.mood = cycle === 1 ? 'hype' : 'love';
+        this.showNotes = true;
+        this.idleActionUntil = now + 4500;
+        this.nextIdleActionAt = now + 5400 + Math.random() * 2400;
+        this.say(this.pickOutroSongComment(), {
+          bg: cycle === 1 ? PALETTE.cyan : PALETTE.gold,
+          duration: 3800
+        });
+        return;
+      }
+
+      if (cycle === 0) {
+        const destX = clamp(lerp(b.minX + 12, this.viewportW * 0.45, Math.random()), b.minX, b.maxX);
+        const destY = clamp(this.getDefaultFloorY(), b.minY, b.maxY);
+        this.costume = this.getBaseCostume();
+        this.mood = 'happy';
+        this.showNotes = true;
+        this.walkTo(destX, destY, {
+          speed: 145,
+          onArrive: () => {
+            this.flipX = this.getOutroVideoCenterX() < this.x;
+            this.pose = 'dance';
+            this.mood = 'sing';
+            this.showNotes = true;
+            this.nextIdleActionAt = performance.now() + 4500;
+          }
+        });
+        this.nextIdleActionAt = now + 6800;
+        return;
+      }
+
+      this.mode = 'celebrate';
+      this.costume = this.getBaseCostume();
+      this.pose = 'dance';
+      this.mood = 'sing';
+      this.showNotes = true;
+      this.reactionUntil = now + 4000;
+      this.nextIdleActionAt = now + 4800 + Math.random() * 2200;
+      this.say(pickRandom(OUTRO_DANCE_QUIPS, this.lastQuip), { bg: PALETTE.gold, duration: 2800 });
+    }
+
+    runIdleAutonomy(now) {
+      if (this.isReducedMotion()) return;
+      if (this.inOutro) {
+        this.runOutroAutonomy(now);
+        return;
+      }
+      const b = this.getBounds();
+      const idleFor = now - this.lastActivityAt;
+      const userParkedRecently = now - this.lastUserParkedAt < 15000;
+
+      // Deep idle snooze if nobody touched anything for a while
+      if (idleFor > 38000 && !this.isModalOpen) {
+        this.mode = 'sleep';
+        this.pose = 'sit';
+        this.mood = 'sleepy';
+        this.costume = this.diamondUnlocked ? 'diamond' : 'none';
+        this.showNotes = false;
+        this.sweat = false;
+        this.nextSleepZAt = now + 600;
+        this.nextIdleActionAt = now + 9000;
+        if (Math.random() < 0.6) {
+          this.say('Zzz...', { bg: '#E8E3F5', duration: 2200 });
+        }
+        return;
+      }
+
+      const roll = Math.random();
+
+      // Walk across the screen unless the user just manually placed him somewhere
+      if (!userParkedRecently && roll < 0.44) {
+        let destX;
+        let destY;
+        if (this.isModalOpen) {
+          const leftSide = this.x > this.viewportW * 0.5;
+          destX = leftSide
+            ? clamp(b.minX + Math.random() * 56, b.minX, b.maxX)
+            : clamp(b.maxX - Math.random() * 56, b.minX, b.maxX);
+          destY = clamp(this.getDefaultFloorY(), b.minY, b.maxY);
+        } else {
+          const onLeftHalf = this.x < this.viewportW * 0.5;
+          destX = onLeftHalf
+            ? lerp(this.viewportW * 0.58, b.maxX, Math.random())
+            : lerp(b.minX, this.viewportW * 0.42, Math.random());
+          destY = clamp(this.getDefaultFloorY() - Math.random() * 24, b.minY, b.maxY);
+        }
+
+        const speed = 115 + Math.random() * 60;
+        this.costume = this.getBaseCostume();
+        this.mood = 'happy';
+        this.showNotes = Math.random() < 0.3;
+        this.walkTo(destX, destY, {
+          speed,
+          onArrive: () => {
+            this.pose = Math.random() < 0.45 ? 'sit' : 'idle';
+            this.showNotes = false;
+            this.nextIdleActionAt = performance.now() + 5500 + Math.random() * 5000;
+          }
+        });
+        if (Math.random() < 0.45) {
+          this.say('Faccio due passi...', { bg: '#FFFFFF', duration: 2200 });
+        }
+        this.nextIdleActionAt = now + 9000;
+        return;
+      }
+
+      if (roll < 0.66 && !this.diamondUnlocked) {
+        const cosplay = pickRandom(IDLE_COSPLAYS);
+        this.mode = 'idle';
+        this.costume = cosplay.costume;
+        this.mood = cosplay.mood;
+        this.pose = cosplay.pose;
+        this.showNotes = false;
+        this.idleActionUntil = now + 4600;
+        this.nextIdleActionAt = now + 6800 + Math.random() * 4000;
+        this.say(cosplay.text, { bg: PALETTE.gold, duration: 2800 });
+        return;
+      }
+
+      if (roll < 0.84) {
+        this.mode = 'idle';
+        this.costume = this.getBaseCostume();
+        this.pose = 'dance';
+        this.mood = 'sing';
+        this.showNotes = true;
+        this.idleActionUntil = now + 4200;
+        this.nextIdleActionAt = now + 6500 + Math.random() * 3500;
+        this.say('♪ PizzArcade Awards! ♪', { bg: PALETTE.cyan, duration: 2600 });
+        return;
+      }
+
+      this.mode = 'idle';
+      this.costume = this.getBaseCostume();
+      this.pose = Math.random() < 0.5 ? 'sit' : 'wave';
+      this.mood = Math.random() < 0.4 ? 'love' : 'happy';
+      this.showNotes = false;
+      this.idleActionUntil = now + 4000;
+      this.nextIdleActionAt = now + 6500 + Math.random() * 4000;
+      this.say(pickRandom(IDLE_CHILL_QUIPS, this.lastQuip), { bg: '#FFFFFF', duration: 2800 });
+    }
+
+    updateParticles(dt) {
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const p = this.particles[i];
+        p.life += dt;
+        if (p.life >= p.maxLife) {
+          this.particles.splice(i, 1);
+          continue;
+        }
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (p.kind === 'spark') {
+          p.vy += 320 * dt;
+          p.rot += p.spin * dt;
+        } else if (p.kind === 'dust') {
+          p.r += 4 * dt;
+        }
+        p.alpha = 1 - p.life / p.maxLife;
+      }
+    }
+
+    update(dt, now) {
+      this.elapsed += dt;
+      this.squash = lerp(this.squash, 0, Math.min(1, dt * 10));
+
+      if (this.mode === 'grabbed' && this.drag) {
+        if (!this.drag.moved && now - this.drag.startTime > 240) {
+          this.drag.moved = true;
+          this.applyCarryStyle(this.drag.flavor);
+          this.say(pickRandom(CARRY_QUIPS[this.drag.flavor], this.lastQuip), {
+            bg: this.drag.flavor === 'resigned' ? '#E8E3F5' : PALETTE.gold,
+            duration: 2400
+          });
+        }
+        const targetAir = this.drag.pointerType === 'touch' ? 30 : 18;
+        this.airHeight = lerp(this.airHeight, targetAir, Math.min(1, dt * 14));
+        const targetTilt = clamp(-this.drag.vx * 0.0005, -0.4, 0.4);
+        const squirm = this.drag.flavor === 'struggle' ? Math.sin(this.elapsed * 22) * 0.14 : 0;
+        this.rot = lerp(this.rot, targetTilt + squirm, Math.min(1, dt * 14));
+        this.dangleSwing = lerp(this.dangleSwing, clamp(-this.drag.vx * 0.0014, -1, 1), Math.min(1, dt * 10));
+      } else {
+        // Vertical air hop & soft landing physics
+        if (this.airHeight > 0 || this.airVy > 0) {
+          this.airHeight += this.airVy * dt;
+          this.airVy -= 980 * dt;
+          if (this.airHeight <= 0) {
+            this.airHeight = 0;
+            this.airVy = 0;
+            this.squash = 0.22;
+            if (this.mode === 'dropping') {
+              this.mode = 'idle';
+              this.spawnDust(3);
+            }
+          }
+        }
+
+        // Smooth walking toward target destination
+        if (this.targetX !== null && this.targetY !== null) {
+          const dx = this.targetX - this.x;
+          const dy = this.targetY - this.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 4) {
+            this.x = this.targetX;
+            this.y = this.targetY;
+            this.vx = 0;
+            this.vy = 0;
+            this.targetX = null;
+            this.targetY = null;
+            this.rot = lerp(this.rot, 0, Math.min(1, dt * 12));
+            const cb = this.onArriveCallback;
+            this.onArriveCallback = null;
+            if (this.mode === 'walk') {
+              this.mode = 'idle';
+              this.pose = 'idle';
+            }
+            if (cb) cb();
+          } else {
+            const maxSpeed = this.walkSpeed || 155;
+            const slowFactor = clamp(dist / 36, 0.28, 1);
+            const targetSpeed = maxSpeed * slowFactor;
+            const desiredVx = (dx / dist) * targetSpeed;
+            const desiredVy = (dy / dist) * targetSpeed;
+            this.vx = lerp(this.vx, desiredVx, Math.min(1, dt * 10));
+            this.vy = lerp(this.vy, desiredVy, Math.min(1, dt * 10));
+
+            const prevX = this.x;
+            const prevY = this.y;
+            this.x += this.vx * dt;
+            this.y += this.vy * dt;
+
+            const stepDist = Math.hypot(this.x - prevX, this.y - prevY);
+            this.walkPhase += stepDist * 0.135;
+
+            const nextFlip = dx < -1.5 ? true : dx > 1.5 ? false : this.flipX;
+            if (nextFlip !== this.flipX) {
+              this.squash = 0.14;
+              this.flipX = nextFlip;
+            }
+
+            const stepIdx = Math.floor(this.walkPhase / Math.PI);
+            if (stepIdx !== this.lastStepIndex) {
+              this.lastStepIndex = stepIdx;
+              this.spawnDust(1);
+            }
+
+            this.pose = this.walkPose || 'walk';
+            const leanDiv = this.pose === 'run' ? 1400 : 2200;
+            this.rot = lerp(this.rot, clamp(this.vx / leanDiv, -0.18, 0.18), Math.min(1, dt * 10));
+          }
+        } else {
+          this.vx = lerp(this.vx, 0, Math.min(1, dt * 12));
+          this.vy = lerp(this.vy, 0, Math.min(1, dt * 12));
+          const targetRot =
+            this.mode === 'celebrate' && this.pose === 'dance'
+              ? Math.sin(this.elapsed * 9) * 0.08
+              : 0;
+          this.rot = lerp(this.rot, targetRot, Math.min(1, dt * 10));
+        }
+
+        // Reaction expiry -> settle peacefully back to idle
+        if (
+          (this.mode === 'celebrate' || this.mode === 'suspense') &&
+          this.reactionUntil > 0 &&
+          now > this.reactionUntil
+        ) {
+          this.mode = 'idle';
+          this.pose = 'idle';
+          this.mood = 'happy';
+          this.costume = this.getBaseCostume();
+          this.sweat = false;
+          this.showNotes = false;
+          this.reactionUntil = 0;
+        }
+
+        if (this.mode === 'idle' && this.idleActionUntil > 0 && now > this.idleActionUntil) {
+          this.pose = 'idle';
+          this.mood = 'happy';
+          this.costume = this.getBaseCostume();
+          this.showNotes = false;
+          this.idleActionUntil = 0;
+        }
+
+        if (this.mode === 'sleep' && now > (this.nextSleepZAt || 0)) {
+          this.nextSleepZAt = now + 1150;
+          this.spawnSleepZ();
+        }
+
+        if (
+          (this.mode === 'idle' || this.mode === 'sleep') &&
+          this.targetX === null &&
+          now > this.nextIdleActionAt
+        ) {
+          this.runIdleAutonomy(now);
+        }
+      }
+
+      this.updateParticles(dt);
+      this.syncHitboxGeometry();
+    }
+
+    drawParticles(ctx) {
+      for (const p of this.particles) {
+        ctx.save();
+        ctx.globalAlpha = clamp(p.alpha, 0, 1);
+        if (p.kind === 'dust') {
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.kind === 'spark') {
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(-p.r * 0.7, -p.r * 0.45, p.r * 1.4, p.r * 0.9);
+          ctx.strokeRect(-p.r * 0.7, -p.r * 0.45, p.r * 1.4, p.r * 0.9);
+        } else if (p.kind === 'zzz') {
+          ctx.fillStyle = p.color;
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = 3;
+          ctx.font = `900 ${Math.round(p.r)}px "Barlow Condensed", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.strokeText('Z', p.x, p.y);
+          ctx.fillText('Z', p.x, p.y);
+        }
+        ctx.restore();
+      }
+    }
+
+    drawSpeechBubble(ctx, anchorX, anchorY, scale, now) {
+      if (!this.bubble.text || now > this.bubble.until) return;
+
+      const age = (now - this.bubble.bornAt) / 1000;
+      const remain = (this.bubble.until - now) / 1000;
+      const popIn = this.isReducedMotion() ? 1 : easeOutBack(clamp(age / 0.18, 0, 1));
+      const fadeOut = clamp(remain / 0.2, 0, 1);
+
+      ctx.save();
+      ctx.globalAlpha = fadeOut;
+
+      const fontSize = this.viewportW < 520 ? 15 : 17;
+      ctx.font = `800 ${fontSize}px "Barlow Condensed", "Source Sans 3", sans-serif`;
+      const maxBubbleW = Math.min(268, this.viewportW - 24);
+      const lines = wrapBubbleText(ctx, this.bubble.text, maxBubbleW - 26);
+      const widestLine = lines.reduce(
+        (maxW, line) => Math.max(maxW, ctx.measureText(line).width),
+        0
+      );
+      const w = clamp(widestLine + 26, 76, maxBubbleW);
+      const lineHeight = fontSize + 4;
+      const h = lines.length * lineHeight + 14;
+
+      const topClearance = anchorY - 68 * scale - h - 18;
+      const placeBelow = topClearance < 12;
+
+      const bx = clamp(anchorX - w / 2, 12, this.viewportW - w - 12);
+      const by = placeBelow
+        ? Math.min(this.viewportH - h - 12, anchorY + 76 * scale + 14)
+        : Math.max(12, anchorY - 66 * scale - h - 14);
+
+      const cx = bx + w / 2;
+      const cy = by + h / 2;
+      ctx.translate(cx, cy);
+      ctx.scale(popIn, popIn);
+      ctx.translate(-cx, -cy);
+
+      roundRectPath(ctx, bx, by, w, h, 12);
+      strokeAndFill(ctx, this.bubble.bg, 3);
+
+      // Tail pointing toward Pizzino's mouth/head
+      const tailX = clamp(anchorX, bx + 18, bx + w - 18);
+      ctx.beginPath();
+      if (placeBelow) {
+        ctx.moveTo(tailX - 8, by + 2);
+        ctx.lineTo(tailX, by - 12);
+        ctx.lineTo(tailX + 8, by + 2);
+      } else {
+        ctx.moveTo(tailX - 8, by + h - 2);
+        ctx.lineTo(tailX, by + h + 12);
+        ctx.lineTo(tailX + 8, by + h - 2);
+      }
+      ctx.closePath();
+      ctx.fillStyle = this.bubble.bg;
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      // Cover inner stroke seam
+      ctx.fillStyle = this.bubble.bg;
+      ctx.fillRect(bx + 3, by + 3, w - 6, h - 6);
+
+      ctx.fillStyle = INK;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const firstLineY = by + (h - (lines.length - 1) * lineHeight) / 2 + 1;
+      lines.forEach((line, idx) => {
+        ctx.fillText(line, bx + w / 2, firstLineY + idx * lineHeight, w - 18);
+      });
+      ctx.restore();
+    }
+
+    render(now) {
+      if (!this.ctx || !this.isVisible) return;
+      const ctx = this.ctx;
+      ctx.clearRect(0, 0, this.viewportW, this.viewportH);
+
+      const s = this.getScale();
+      const walkBob =
+        this.mode === 'walk' && !this.isReducedMotion()
+          ? Math.abs(Math.sin(this.walkPhase)) * (this.pose === 'run' ? 9 : 6) * s
+          : 0;
+      const idleBreath =
+        this.mode === 'idle' && this.pose === 'idle' && !this.isReducedMotion()
+          ? Math.sin(this.elapsed * 3.2) * 1.8 * s
+          : 0;
+      const renderY = this.y - this.airHeight - walkBob - idleBreath;
+
+      // Ground shadow reacts smoothly to height above the floor/ledge
+      const shadowDrop = (this.airHeight + walkBob) / s;
+      const shadowY = 74 + shadowDrop;
+      const shadowScale = clamp(1 - shadowDrop / 140, 0.52, 1);
+      const shadowAlpha = clamp(0.3 - shadowDrop / 240, 0.12, 0.3);
+
+      this.drawParticles(ctx);
+
+      drawPizzino(ctx, this.x, renderY, {
+        scale: s,
+        rot: this.rot,
+        squash: this.squash,
+        pose: this.pose,
+        mood: this.mood,
+        costume: this.costume,
+        t: this.isReducedMotion() ? 0 : this.elapsed,
+        flipX: this.flipX,
+        walkPhase: this.walkPhase,
+        dangleSwing: this.dangleSwing,
+        shadowY,
+        shadowScale,
+        shadowAlpha,
+        sweat: this.sweat
+      });
+
+      if (this.showNotes && !this.isReducedMotion()) {
+        ctx.save();
+        ctx.translate(this.x, renderY);
+        ctx.scale(s, s);
+        drawMusicNotes(ctx, 0, -48, this.elapsed, 3);
+        ctx.restore();
+      }
+
+      this.drawSpeechBubble(ctx, this.x, renderY, s, now);
+    }
+
+    tick(now) {
+      if (!this.isVisible) {
+        this.rafId = null;
+        return;
+      }
+
+      if (this.lastTs === null) {
+        this.lastTs = now;
+      }
+      const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTs) / 1000));
+      this.lastTs = now;
+
+      this.update(dt, now);
+      this.render(now);
+
+      this.rafId = requestAnimationFrame(this.boundTick);
+    }
+
+    startLoop() {
+      if (this.rafId !== null) return;
+      this.lastTs = performance.now();
+      this.rafId = requestAnimationFrame(this.boundTick);
+    }
+
+    stopLoop() {
+      if (this.rafId !== null) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+      this.lastTs = null;
+    }
+  }
+
+  window.PizzArcade = window.PizzArcade || {};
+  window.PizzArcade.PizzinoCompanion = PizzinoCompanion;
+})();
