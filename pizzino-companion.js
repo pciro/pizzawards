@@ -18,7 +18,10 @@
     easeOutBack,
     roundRectPath,
     strokeAndFill,
+    drawComicBurst,
     drawPizzino,
+    drawCrocche,
+    drawSofa,
     drawMusicNotes
   } = kit;
 
@@ -96,6 +99,18 @@
     'Faccio due passi...'
   ];
 
+  const MATTA_SPAZIALE_QUIPS = [
+    "SCANDALO!! DOV'È MATTA SPAZIALE?! NON È CANDIDATO!! 🃏👽",
+    'MA COME?! IL MIO GIOCO PREFERITO MATTA SPAZIALE IGNORATO!! 📢',
+    "MATTARELLA A 7 E MEZZO CONTRO L'ALIENO MERITAVA IL GOTY!! 😤",
+    "BOICOTTO!! TEAM PIZZA DERUBATO!! DOV'È MATTA SPAZIALE?! 🤬",
+    'ZERO NOMINATION PER MATTA SPAZIALE?! GIURIA VENDUTA!! 📢',
+    "MATTA SPAZIALE ESISTE DAVVERO E SPACCA! PERCHÉ NON C'È?! 🃏",
+    'ALMENO BEST INDIE A MATTA SPAZIALE!! 7 E MEZZO SPAZIALE!! 👽'
+  ];
+
+  const MATTA_SPAZIALE_BURSTS = ['SCANDALO!', 'PROTESTA!', 'MATTA 7½!', 'BOICOTTO!'];
+
   const OUTRO_SONG_COMMENTS = [
     {
       t0: 0,
@@ -131,7 +146,9 @@
         'WORLD PREMIERE!! 😱',
         'Voglio giocare a Space Cat 2099!',
         'Ma quello è Grand Theft Vespa?!',
-        'Pizza Souls IV sembra tostissimo!'
+        'Pizza Souls IV sembra tostissimo!',
+        'MATTA SPAZIALE 2!! MATTARELLA REVENGE!! 🃏👽',
+        "7 E MEZZO CONTRO L'ALIENO! FORZA TEAM PIZZA!"
       ]
     },
     {
@@ -150,6 +167,23 @@
     'Passi di danza tattici!',
     'Oh-oh-oh PizzArcade! ♪',
     'Balliamo sul Post-Show!'
+  ];
+
+  const OUTRO_SOFA_CREW = [
+    { kind: 'pizzino', variant: 'gourmet', seatOffset: -68, pushX: -134, pushY: -34 },
+    { kind: 'crocche', variant: 0, seatOffset: -23, pushX: 134, pushY: -32 },
+    { kind: 'pizzino', variant: 'gamer', seatOffset: 23, pushX: 162, pushY: -34 },
+    { kind: 'crocche', variant: 1, seatOffset: 68, pushX: 188, pushY: -30 }
+  ];
+
+  const OUTRO_SOFA_BANTER = [
+    { speaker: 0, bg: PALETTE.cyan, text: 'Dai Pizzino, siediti con noi e non fare il fanboy che quel blog lo leggi solo tu!', mood: 'smug', pose: 'sit', beerFor: -1, duration: 4300 },
+    { speaker: 2, bg: '#FFFFFF', text: "Ma cos'è PizzArcade poi?!", mood: 'smug', pose: 'sit' },
+    { speaker: 3, bg: PALETTE.gold, text: "Ah giusto, l'unico blog con più redattori che lettori!", mood: 'laugh', pose: 'sit' },
+    { speaker: 1, bg: '#FFD6C9', text: 'Ma chi se lo in!@#a!', mood: 'laugh', pose: 'sit' },
+    { speaker: 'main', bg: PALETTE.gold, text: 'EHI! I nostri premi sono seri, altroché!! 😤', mood: 'angry', pose: 'point' },
+    { speaker: 2, bg: PALETTE.gold, text: "Finalmente i TGA! Dai passami una birra così lievito un po'!", mood: 'hype', pose: 'sit', duration: 4000 },
+    { speaker: 3, bg: PALETTE.cyan, text: 'Ecco la birra! Alla salute dei zero lettori ahah! 🍺', mood: 'laugh', pose: 'sit', beerFor: 2, duration: 4000 }
   ];
 
   const CATEGORY_SPECIAL_REACTIONS = {
@@ -311,6 +345,10 @@
         typeof options.getOutroClipTime === 'function'
           ? options.getOutroClipTime
           : () => 0;
+      this.onProtestSfx =
+        typeof options.onProtestSfx === 'function' ? options.onProtestSfx : null;
+      this.onUnlockAudio =
+        typeof options.onUnlockAudio === 'function' ? options.onUnlockAudio : null;
 
       this.canvas = document.createElement('canvas');
       this.canvas.id = 'pizzinoCanvas';
@@ -364,22 +402,34 @@
       this.onArriveCallback = null;
 
       // Expression & reaction state
-      this.mode = 'idle'; // idle | walk | grabbed | dropping | suspense | celebrate | sleep
+      this.mode = 'idle'; // idle | walk | grabbed | dropping | suspense | celebrate | tantrum | sleep
       this.pose = 'idle';
       this.mood = 'happy';
       this.diamondUnlocked = false;
       this.costume = 'host';
+      this.prop = 'none';
       this.sweat = false;
       this.showNotes = false;
       this.reactionUntil = 0;
       this.lastQuip = '';
+      this.lastMattaQuip = '';
+      this.hasDoneFirstMattaTantrum = false;
+      this.nextMattaTantrumEligibleAt = performance.now() + 12000;
+      this.modalClosesSinceTantrum = 0;
+      this.nextTantrumStompAt = 0;
+      this.nextTantrumParticleAt = 0;
+      this.tantrumBurst = null;
+      this.reactedOutroMattaSlot = false;
+      this.outroEnteredAt = 0;
+      this.sofa = this.createEmptySofaState();
 
       // Speech bubble state
       this.bubble = {
         text: '',
         bg: '#FFFFFF',
         until: 0,
-        bornAt: 0
+        bornAt: 0,
+        loud: false
       };
 
       // Drag & touch state
@@ -576,7 +626,9 @@
 
       const now = performance.now();
       this.markActivity(now);
+      this.onUnlockAudio?.();
       this.wakeIfSleeping(false);
+      this.clearTantrumState();
 
       this.targetX = null;
       this.targetY = null;
@@ -743,6 +795,7 @@
     triggerPoke() {
       const now = performance.now();
       this.markActivity(now);
+      this.clearTantrumState();
       this.mode = 'celebrate';
       this.pose = 'jump';
       this.mood = Math.random() < 0.35 ? 'love' : 'happy';
@@ -756,6 +809,322 @@
       this.spawnBurst(8, [PALETTE.gold, PALETTE.coral, PALETTE.cyan]);
     }
 
+    clearTantrumState() {
+      this.prop = 'none';
+      this.tantrumBurst = null;
+    }
+
+    createEmptySofaState() {
+      return {
+        active: false,
+        phase: 'idle', // idle | pushing | settling | banter
+        startedAt: 0,
+        phaseAt: 0,
+        pushQuipSent: false,
+        x: 0,
+        y: 0,
+        startX: 0,
+        startY: 0,
+        targetX: 0,
+        targetY: 0,
+        scale: 0.72,
+        tilt: 0,
+        squash: 0,
+        walkPhase: 0,
+        lastDustAt: 0,
+        hopProgress: 0,
+        banterIndex: -1,
+        nextBanterAt: 0,
+        beerHolder: -1,
+        speakerIndex: -1,
+        bubble: {
+          text: '',
+          bg: '#FFFFFF',
+          bornAt: 0,
+          until: 0,
+          loud: false
+        }
+      };
+    }
+
+    getOutroSofaTarget() {
+      const scale = this.viewportW < 520 ? 0.52 : this.viewportW < 960 ? 0.62 : 0.72;
+      const halfW = 122 * scale;
+      const minBottomY = Math.round(112 * scale) + 28;
+      const frameEl =
+        document.querySelector('#outroClipPanel .preshow-clip__frame') ||
+        document.getElementById('outroClipCanvas');
+
+      if (frameEl) {
+        const rect = frameEl.getBoundingClientRect();
+        if (rect.width > 0) {
+          return {
+            scale,
+            x: clamp(rect.left + rect.width * 0.5, halfW + 24, this.viewportW - halfW - 24),
+            y: clamp(rect.top + 2, minBottomY, Math.max(minBottomY, this.viewportH - 120))
+          };
+        }
+      }
+
+      return {
+        scale,
+        x: clamp(this.viewportW * 0.68, halfW + 24, this.viewportW - halfW - 24),
+        y: clamp(this.viewportH * 0.28, minBottomY, Math.max(minBottomY, this.viewportH - 120))
+      };
+    }
+
+    startOutroSofaSketch(now = performance.now()) {
+      const target = this.getOutroSofaTarget();
+      const s = target.scale;
+      const sofa = this.createEmptySofaState();
+      sofa.active = true;
+      sofa.startedAt = now;
+      sofa.phaseAt = now;
+      sofa.scale = s;
+      sofa.targetX = target.x;
+      sofa.targetY = target.y;
+
+      if (this.isReducedMotion()) {
+        sofa.phase = 'banter';
+        sofa.x = target.x;
+        sofa.y = target.y;
+        sofa.hopProgress = 1;
+        sofa.nextBanterAt = now + 450;
+      } else {
+        sofa.phase = 'pushing';
+        sofa.startX = this.viewportW + Math.round(210 * s);
+        sofa.startY = Math.max(88, target.y - 68);
+        sofa.x = sofa.startX;
+        sofa.y = sofa.startY;
+        sofa.lastDustAt = now;
+      }
+
+      this.sofa = sofa;
+    }
+
+    updateSofa(dt, now) {
+      const sofa = this.sofa;
+      if (!sofa || !sofa.active) return;
+
+      const target = this.getOutroSofaTarget();
+      sofa.scale = target.scale;
+      sofa.targetX = target.x;
+      sofa.targetY = target.y;
+      sofa.squash = lerp(sofa.squash, 0, Math.min(1, dt * 10));
+
+      if (sofa.phase === 'pushing') {
+        const pushDurationMs = 3800;
+        const p = clamp((now - sofa.phaseAt) / pushDurationMs, 0, 1);
+        const easeP = 1 - Math.pow(1 - p, 2.15);
+
+        sofa.x = lerp(sofa.startX, sofa.targetX, easeP);
+        sofa.y = lerp(sofa.startY, sofa.targetY, easeP);
+        sofa.walkPhase += dt * 15;
+        sofa.tilt = Math.sin(this.elapsed * 18) * 0.03;
+
+        if (!sofa.pushQuipSent && p >= 0.22) {
+          sofa.pushQuipSent = true;
+          sofa.speakerIndex = 1;
+          sofa.bubble = {
+            text: 'SPINGI! POSIAMO IL DIVANO LÌ SOPRA AL VIDEO!',
+            bg: PALETTE.gold,
+            bornAt: now,
+            until: now + 2600,
+            loud: false
+          };
+        }
+
+        if (!this.isReducedMotion() && now - sofa.lastDustAt > 240) {
+          sofa.lastDustAt = now;
+          const s = sofa.scale;
+          this.particles.push({
+            kind: 'dust',
+            x: sofa.x + 150 * s,
+            y: sofa.y - 4 * s,
+            vx: 22 + Math.random() * 18,
+            vy: -(10 + Math.random() * 14),
+            r: (3.2 + Math.random() * 2.8) * s,
+            alpha: 0.65,
+            life: 0,
+            maxLife: 0.45,
+            color: '#FFF5DF'
+          });
+        }
+
+        if (p >= 1) {
+          sofa.phase = 'settling';
+          sofa.phaseAt = now;
+          sofa.x = sofa.targetX;
+          sofa.y = sofa.targetY;
+          sofa.tilt = 0;
+          sofa.squash = 0.2;
+          sofa.hopProgress = 0;
+        }
+      } else if (sofa.phase === 'settling') {
+        sofa.x = sofa.targetX;
+        sofa.y = sofa.targetY;
+        sofa.hopProgress = clamp((now - sofa.phaseAt) / 760, 0, 1);
+        if (now - sofa.phaseAt >= 840) {
+          sofa.phase = 'banter';
+          sofa.phaseAt = now;
+          sofa.hopProgress = 1;
+          sofa.nextBanterAt = now + 400;
+        }
+      } else if (sofa.phase === 'banter') {
+        sofa.x = lerp(sofa.x, sofa.targetX, Math.min(1, dt * 12));
+        sofa.y = lerp(sofa.y, sofa.targetY, Math.min(1, dt * 12));
+        if (now >= sofa.nextBanterAt) {
+          sofa.banterIndex = (sofa.banterIndex + 1) % OUTRO_SOFA_BANTER.length;
+          const line = OUTRO_SOFA_BANTER[sofa.banterIndex];
+          if (typeof line.beerFor === 'number') {
+            sofa.beerHolder = line.beerFor;
+          }
+          if (line.speaker === 'main') {
+            sofa.speakerIndex = -1;
+            if (!this.drag && this.inOutro) {
+              this.targetX = null;
+              this.targetY = null;
+              this.onArriveCallback = null;
+              this.flipX = sofa.x < this.x;
+              this.mode = 'celebrate';
+              this.pose = line.pose || 'point';
+              this.mood = line.mood || 'angry';
+              this.costume = this.getBaseCostume();
+              this.showNotes = false;
+              this.reactionUntil = now + 3500;
+              this.nextIdleActionAt = now + 4200;
+              if (!this.isReducedMotion()) {
+                this.airVy = 150;
+                this.squash = 0.18;
+              }
+              this.say(line.text, { bg: line.bg || PALETTE.gold, duration: 3300, loud: true });
+            }
+            sofa.nextBanterAt = now + 3800;
+          } else {
+            const lineDuration = line.duration || 3600;
+            sofa.speakerIndex = line.speaker;
+            sofa.bubble = {
+              text: line.text,
+              bg: line.bg || '#FFFFFF',
+              bornAt: now,
+              until: now + lineDuration,
+              loud: false
+            };
+            this.nextIdleActionAt = Math.max(this.nextIdleActionAt, now + lineDuration + 500);
+            if (!this.drag && this.mode === 'idle') {
+              this.flipX = sofa.x < this.x;
+            }
+            sofa.nextBanterAt = now + lineDuration + 450;
+          }
+        }
+      }
+    }
+
+    getSofaCrewPositions(sofa) {
+      const s = sofa.scale;
+      const seatedY = sofa.y - 44 * s;
+      const charScale = s * 0.56;
+      return OUTRO_SOFA_CREW.map((member, idx) => {
+        const pushX = sofa.x + member.pushX * s;
+        const pushY = sofa.y + member.pushY * s;
+        const seatX = sofa.x + member.seatOffset * s;
+        const seatY = seatedY;
+
+        if (sofa.phase === 'pushing') {
+          return {
+            member,
+            idx,
+            x: pushX,
+            y: pushY,
+            scale: charScale,
+            pose: idx === 0 ? 'walk' : 'push',
+            flipX: true,
+            rot: idx === 0 ? -0.05 : -0.14
+          };
+        }
+        if (sofa.phase === 'settling') {
+          const p = sofa.hopProgress;
+          const arc = Math.sin(p * Math.PI) * 58 * s;
+          return {
+            member,
+            idx,
+            x: lerp(pushX, seatX, p),
+            y: lerp(pushY, seatY, p) - arc,
+            scale: charScale,
+            pose: p < 0.85 ? 'jump' : 'sit',
+            flipX: true,
+            rot: 0
+          };
+        }
+
+        const isSpeaking = sofa.speakerIndex === idx && performance.now() <= sofa.bubble.until;
+        const activeLine = sofa.banterIndex >= 0 ? OUTRO_SOFA_BANTER[sofa.banterIndex] : null;
+        return {
+          member,
+          idx,
+          x: seatX,
+          y: seatY,
+          scale: charScale,
+          pose: isSpeaking && activeLine ? activeLine.pose : 'sit',
+          mood: isSpeaking && activeLine ? activeLine.mood : idx % 2 === 0 ? 'smug' : 'laugh',
+          prop: sofa.beerHolder === idx ? 'beer' : 'none',
+          flipX: idx >= 2,
+          rot: 0
+        };
+      });
+    }
+
+    renderSofaSketch(ctx, now) {
+      const sofa = this.sofa;
+      if (!sofa || !sofa.active) return;
+
+      const s = sofa.scale;
+      const t = this.isReducedMotion() ? 0 : this.elapsed;
+      const positions = this.getSofaCrewPositions(sofa);
+
+      drawSofa(ctx, sofa.x, sofa.y, {
+        scale: s,
+        rot: sofa.tilt,
+        squash: sofa.squash
+      });
+
+      positions.forEach((pos) => {
+        const opts = {
+          scale: pos.scale,
+          rot: pos.rot,
+          pose: pos.pose,
+          mood: pos.mood || 'smug',
+          prop: pos.prop || 'none',
+          flipX: pos.flipX,
+          walkPhase: sofa.walkPhase + pos.idx * 0.9,
+          shadowAlpha: 0,
+          t
+        };
+        if (pos.member.kind === 'pizzino') {
+          drawPizzino(ctx, pos.x, pos.y, {
+            ...opts,
+            variant: pos.member.variant,
+            costume: 'none'
+          });
+        } else {
+          drawCrocche(ctx, pos.x, pos.y, {
+            ...opts,
+            variant: pos.member.variant
+          });
+        }
+      });
+
+      if (sofa.speakerIndex >= 0 && sofa.bubble.text && now <= sofa.bubble.until) {
+        const speakerPos = positions[sofa.speakerIndex];
+        if (speakerPos) {
+          this.drawSpeechBubbleBox(ctx, sofa.bubble, speakerPos.x, speakerPos.y, speakerPos.scale, now, {
+            headOffset: 54,
+            maxW: 290
+          });
+        }
+      }
+    }
+
     markActivity(now = performance.now()) {
       this.lastActivityAt = now;
     }
@@ -763,6 +1132,7 @@
     wakeIfSleeping(withQuip = true) {
       if (this.mode !== 'sleep') return;
       const now = performance.now();
+      this.clearTantrumState();
       this.mode = 'idle';
       this.pose = 'jump';
       this.mood = 'shocked';
@@ -775,7 +1145,7 @@
       }
     }
 
-    say(text, { bg = '#FFFFFF', duration = 2600 } = {}) {
+    say(text, { bg = '#FFFFFF', duration = 2600, loud = false } = {}) {
       if (!text) return;
       const now = performance.now();
       this.lastQuip = text;
@@ -783,8 +1153,95 @@
         text,
         bg,
         bornAt: now,
-        until: now + duration
+        until: now + duration,
+        loud: Boolean(loud)
       };
+    }
+
+    spawnTantrumNoise() {
+      if (this.isReducedMotion()) return;
+      const s = this.getScale();
+      const dir = this.flipX ? -1 : 1;
+      const tokens = ['!', '?!', '7½', '#@!'];
+      const colors = [PALETTE.coral, PALETTE.gold, '#FFFFFF', PALETTE.cyan];
+
+      this.particles.push({
+        kind: 'ring',
+        x: this.x + dir * 48 * s,
+        y: this.y - this.airHeight - 4 * s,
+        vx: dir * 24 * s,
+        vy: -12 * s,
+        r: 14 * s,
+        maxR: 62 * s,
+        alpha: 0.95,
+        life: 0,
+        maxLife: 0.55,
+        color: PALETTE.coral
+      });
+
+      for (let i = 0; i < 2; i++) {
+        const angle = (dir > 0 ? -0.55 : Math.PI + 0.55) + (Math.random() - 0.5) * 1.1;
+        const speed = (95 + Math.random() * 85) * s;
+        this.particles.push({
+          kind: 'shout',
+          text: tokens[Math.floor(Math.random() * tokens.length)],
+          x: this.x + dir * 42 * s,
+          y: this.y - this.airHeight - 16 * s,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 48 * s,
+          r: (16 + Math.random() * 5) * s,
+          rot: (Math.random() - 0.5) * 0.4,
+          alpha: 1,
+          life: 0,
+          maxLife: 0.78 + Math.random() * 0.25,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        });
+      }
+    }
+
+    triggerMattaSpazialeTantrum(now = performance.now()) {
+      if (!this.isVisible || this.drag || this.inOutro || document.hidden) return false;
+      this.markActivity(now);
+      this.wakeIfSleeping(false);
+      this.targetX = null;
+      this.targetY = null;
+      this.onArriveCallback = null;
+
+      this.mode = 'tantrum';
+      this.pose = this.isReducedMotion() ? 'point' : 'tantrum';
+      this.mood = 'angry';
+      this.prop = 'megaphone';
+      this.costume = this.getBaseCostume();
+      this.sweat = false;
+      this.showNotes = false;
+      this.flipX = this.x > this.viewportW * 0.55;
+
+      this.hasDoneFirstMattaTantrum = true;
+      this.modalClosesSinceTantrum = 0;
+      this.nextMattaTantrumEligibleAt = now + 30000 + Math.random() * 14000;
+      this.reactionUntil = now + 4800;
+      this.nextIdleActionAt = now + 7600 + Math.random() * 3400;
+      this.nextTantrumStompAt = now + 120;
+      this.nextTantrumParticleAt = now + 140;
+
+      const quip = pickRandom(MATTA_SPAZIALE_QUIPS, this.lastMattaQuip);
+      this.lastMattaQuip = quip;
+      this.say(quip, { bg: PALETTE.gold, duration: 4600, loud: true });
+      this.tantrumBurst = {
+        label: pickRandom(MATTA_SPAZIALE_BURSTS),
+        bg: PALETTE.coral,
+        until: now + 3400
+      };
+
+      if (!this.isReducedMotion()) {
+        this.airVy = 230;
+        this.squash = 0.26;
+        this.spawnBurst(18, [PALETTE.coral, PALETTE.gold, '#FFFFFF']);
+        this.spawnTantrumNoise();
+      }
+
+      this.onProtestSfx?.();
+      return true;
     }
 
     spawnDust(count = 2) {
@@ -854,6 +1311,7 @@
       this.walkPose = pose === 'run' ? 'run' : 'walk';
       this.onArriveCallback = typeof onArrive === 'function' ? onArrive : null;
       if (this.mode !== 'grabbed') {
+        this.clearTantrumState();
         this.mode = 'walk';
         this.pose = this.walkPose;
         this.sweat = false;
@@ -898,6 +1356,10 @@
       this.drag = null;
       this.hitbox.classList.remove('is-grabbed');
 
+      this.clearTantrumState();
+      this.reactedOutroMattaSlot = false;
+      this.outroEnteredAt = performance.now();
+      this.sofa = this.createEmptySofaState();
       this.costume = this.getBaseCostume();
       this.mood = 'hype';
       this.sweat = false;
@@ -960,6 +1422,9 @@
       this.drag = null;
       this.hitbox.classList.remove('is-grabbed');
 
+      this.clearTantrumState();
+      this.reactedOutroMattaSlot = false;
+      this.sofa = this.createEmptySofaState();
       this.costume = this.getBaseCostume();
       this.mood = 'happy';
       this.sweat = false;
@@ -1001,6 +1466,8 @@
 
       const now = performance.now();
       this.markActivity(now);
+      this.modalClosesSinceTantrum = 0;
+      this.nextMattaTantrumEligibleAt = now + 12000;
       this.nextIdleActionAt = now + 7000;
       this.syncHitboxGeometry();
       this.startLoop();
@@ -1010,6 +1477,8 @@
       this.inOutro = false;
       this.isVisible = false;
       this.drag = null;
+      this.clearTantrumState();
+      this.sofa = this.createEmptySofaState();
       this.detachGlobalDragListeners();
       this.hitbox.classList.remove('is-grabbed', 'is-outro');
       this.canvas.classList.remove('is-outro');
@@ -1024,6 +1493,7 @@
       const now = performance.now();
       this.markActivity(now);
       this.wakeIfSleeping(false);
+      this.clearTantrumState();
       this.mode = 'celebrate';
       this.pose = 'jump';
       this.mood = 'shocked';
@@ -1045,6 +1515,7 @@
       this.isModalOpen = true;
       if (this.drag) return;
 
+      this.clearTantrumState();
       this.mode = 'suspense';
       this.pose = 'suspense';
       this.mood = 'nervous';
@@ -1136,6 +1607,7 @@
       this.targetX = null;
       this.targetY = null;
       this.onArriveCallback = null;
+      this.clearTantrumState();
       this.sweat = false;
       this.flipX = this.x > this.viewportW * 0.55;
 
@@ -1240,6 +1712,7 @@
       const now = performance.now();
       this.markActivity(now);
       this.wakeIfSleeping(false);
+      this.clearTantrumState();
       this.mode = 'celebrate';
       this.pose = 'dance';
       this.mood = 'sing';
@@ -1250,7 +1723,13 @@
       this.say('ALZA IL VOLUME! ♪', { bg: PALETTE.gold, duration: 2500 });
     }
 
-    onModalClose({ revealedCount = 0, totalCount = 0, gotyRevealed = false, diamondReady = false } = {}) {
+    onModalClose({
+      categoryId = null,
+      revealedCount = 0,
+      totalCount = 0,
+      gotyRevealed = false,
+      diamondReady = false
+    } = {}) {
       this.isModalOpen = false;
       const allDone = totalCount > 0 && revealedCount >= totalCount && gotyRevealed;
       const reached18 = totalCount > 1 && revealedCount >= totalCount - 1;
@@ -1261,6 +1740,8 @@
       if (!this.isVisible || this.drag) return;
       const now = performance.now();
       this.markActivity(now);
+      this.clearTantrumState();
+      this.modalClosesSinceTantrum += 1;
       this.sweat = false;
       this.showNotes = false;
       this.costume = this.getBaseCostume();
@@ -1286,6 +1767,16 @@
         this.reactionUntil = now + 3800;
         this.say('IL GRAN FINALE CI ASPETTA!', { bg: PALETTE.gold, duration: 3200 });
       } else {
+        const isBestIndependent = categoryId === 'best-independent';
+        const shouldTantrum =
+          !document.hidden &&
+          ((isBestIndependent &&
+            (!this.hasDoneFirstMattaTantrum || now >= this.nextMattaTantrumEligibleAt - 8000)) ||
+            (now >= this.nextMattaTantrumEligibleAt &&
+              (this.modalClosesSinceTantrum >= 3 || Math.random() < 0.45)));
+        if (shouldTantrum && this.triggerMattaSpazialeTantrum(now)) {
+          return;
+        }
         this.mode = 'idle';
         this.pose = 'wave';
         this.mood = 'happy';
@@ -1303,6 +1794,7 @@
       const now = performance.now();
       this.markActivity(now);
       this.wakeIfSleeping(false);
+      this.clearTantrumState();
       if (isMuted) {
         this.mode = 'idle';
         this.pose = 'idle';
@@ -1333,6 +1825,7 @@
       const now = performance.now();
       this.markActivity(now);
       this.wakeIfSleeping(false);
+      this.clearTantrumState();
       this.mode = 'celebrate';
       this.pose = 'jump';
       this.mood = this.diamondUnlocked ? 'stars' : 'shocked';
@@ -1353,6 +1846,7 @@
       const now = performance.now();
       this.markActivity(now);
       this.wakeIfSleeping(false);
+      this.clearTantrumState();
       this.isModalOpen = false;
       this.mode = 'celebrate';
       this.pose = 'idle';
@@ -1445,6 +1939,19 @@
         return;
       }
 
+      if (
+        !this.isModalOpen &&
+        !document.hidden &&
+        now >= this.nextMattaTantrumEligibleAt &&
+        (!this.hasDoneFirstMattaTantrum ||
+          now >= this.nextMattaTantrumEligibleAt + 12000 ||
+          Math.random() < 0.55)
+      ) {
+        if (this.triggerMattaSpazialeTantrum(now)) {
+          return;
+        }
+      }
+
       const roll = Math.random();
 
       // Walk across the screen unless the user just manually placed him somewhere
@@ -1534,6 +2041,10 @@
           p.rot += p.spin * dt;
         } else if (p.kind === 'dust') {
           p.r += 4 * dt;
+        } else if (p.kind === 'shout') {
+          p.vy += 120 * dt;
+        } else if (p.kind === 'ring') {
+          p.r = lerp(p.r, p.maxR, Math.min(1, dt * 8));
         }
         p.alpha = 1 - p.life / p.maxLife;
       }
@@ -1631,18 +2142,73 @@
           this.vx = lerp(this.vx, 0, Math.min(1, dt * 12));
           this.vy = lerp(this.vy, 0, Math.min(1, dt * 12));
           const targetRot =
-            this.mode === 'celebrate' && this.pose === 'dance'
-              ? Math.sin(this.elapsed * 9) * 0.08
-              : 0;
+            this.mode === 'tantrum' && !this.isReducedMotion()
+              ? Math.sin(this.elapsed * 28) * 0.11
+              : this.mode === 'celebrate' && this.pose === 'dance'
+                ? Math.sin(this.elapsed * 9) * 0.08
+                : 0;
           this.rot = lerp(this.rot, targetRot, Math.min(1, dt * 10));
+        }
+
+        if (this.mode === 'tantrum') {
+          if (!this.isReducedMotion() && now >= this.nextTantrumStompAt && this.airHeight <= 0) {
+            this.airVy = 155;
+            this.squash = 0.2;
+            this.spawnDust(2);
+            this.nextTantrumStompAt = now + 520;
+          }
+          if (!this.isReducedMotion() && now >= this.nextTantrumParticleAt) {
+            this.spawnTantrumNoise();
+            this.nextTantrumParticleAt = now + 430;
+          }
+        }
+
+        if (this.inOutro) {
+          const outroT = Math.max(0, Number(this.getOutroClipTime()) || 0);
+          const timeOnOutroMs = now - (this.outroEnteredAt || now);
+          if (!this.sofa.active && (outroT >= 120 || timeOnOutroMs >= 120000)) {
+            this.startOutroSofaSketch(now);
+          }
+          this.updateSofa(dt, now);
+
+          if (!this.drag) {
+            if (outroT < 101 || outroT >= 126) {
+              this.reactedOutroMattaSlot = false;
+            } else if (outroT >= 111.0 && outroT < 116.0 && !this.reactedOutroMattaSlot) {
+              this.reactedOutroMattaSlot = true;
+              this.targetX = null;
+              this.targetY = null;
+              this.onArriveCallback = null;
+              this.clearTantrumState();
+              this.flipX = this.getOutroVideoCenterX() < this.x;
+              this.mode = 'celebrate';
+              this.pose = 'jump';
+              this.mood = 'stars';
+              this.costume = this.getBaseCostume();
+              this.showNotes = true;
+              this.reactionUntil = now + 4200;
+              this.nextIdleActionAt = now + 4600;
+              if (!this.isReducedMotion()) {
+                this.airVy = 215;
+                this.squash = 0.24;
+                this.spawnBurst(18, [PALETTE.cyan, PALETTE.gold, PALETTE.coral]);
+              }
+              this.say('ECCO MATTA SPAZIALE 2!! MATTARELLA REVENGE!! 🃏👽', {
+                bg: PALETTE.gold,
+                duration: 4200,
+                loud: true
+              });
+            }
+          }
         }
 
         // Reaction expiry -> settle peacefully back to idle
         if (
-          (this.mode === 'celebrate' || this.mode === 'suspense') &&
+          (this.mode === 'celebrate' || this.mode === 'suspense' || this.mode === 'tantrum') &&
           this.reactionUntil > 0 &&
           now > this.reactionUntil
         ) {
+          this.clearTantrumState();
           this.mode = 'idle';
           this.pose = 'idle';
           this.mood = 'happy';
@@ -1703,52 +2269,96 @@
           ctx.textAlign = 'center';
           ctx.strokeText('Z', p.x, p.y);
           ctx.fillText('Z', p.x, p.y);
+        } else if (p.kind === 'shout') {
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = 3.5;
+          ctx.font = `900 ${Math.round(p.r)}px "Barlow Condensed", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.strokeText(p.text, 0, 0);
+          ctx.fillText(p.text, 0, 0);
+        } else if (p.kind === 'ring') {
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.stroke();
         }
         ctx.restore();
       }
     }
 
-    drawSpeechBubble(ctx, anchorX, anchorY, scale, now) {
-      if (!this.bubble.text || now > this.bubble.until) return;
+    drawTantrumBurst(ctx, anchorX, anchorY, scale, now) {
+      if (!this.tantrumBurst || now > this.tantrumBurst.until) return;
+      const s = scale;
+      const burstR = this.viewportW < 520 ? 32 : 40;
+      const dir = anchorX > this.viewportW * 0.5 ? -1 : 1;
+      const bx = clamp(anchorX + dir * (102 * s + burstR * 0.72), burstR + 12, this.viewportW - burstR - 12);
+      const by = clamp(anchorY - 14 * s, burstR + 12, this.viewportH - burstR - 12);
+      const pulse = this.isReducedMotion() ? 0 : Math.sin(this.elapsed * 18) * 2.5;
+      const tilt = (dir < 0 ? -0.1 : 0.1) + (this.isReducedMotion() ? 0 : Math.sin(this.elapsed * 22) * 0.05);
+      drawComicBurst(ctx, bx, by, burstR + pulse, this.tantrumBurst.label, this.tantrumBurst.bg, tilt, '#FFFFFF');
+    }
 
-      const age = (now - this.bubble.bornAt) / 1000;
-      const remain = (this.bubble.until - now) / 1000;
+    drawSpeechBubbleBox(ctx, bubble, anchorX, anchorY, scale, now, { headOffset = 66, maxW = 268 } = {}) {
+      if (!bubble || !bubble.text || now > bubble.until) return;
+
+      const isLoud = Boolean(bubble.loud);
+      const age = (now - bubble.bornAt) / 1000;
+      const remain = (bubble.until - now) / 1000;
       const popIn = this.isReducedMotion() ? 1 : easeOutBack(clamp(age / 0.18, 0, 1));
       const fadeOut = clamp(remain / 0.2, 0, 1);
 
       ctx.save();
       ctx.globalAlpha = fadeOut;
 
-      const fontSize = this.viewportW < 520 ? 15 : 17;
-      ctx.font = `800 ${fontSize}px "Barlow Condensed", "Source Sans 3", sans-serif`;
-      const maxBubbleW = Math.min(268, this.viewportW - 24);
-      const lines = wrapBubbleText(ctx, this.bubble.text, maxBubbleW - 26);
+      const fontSize = isLoud
+        ? (this.viewportW < 520 ? 17 : 20)
+        : (this.viewportW < 520 ? 15 : 17);
+      ctx.font = `${isLoud ? 900 : 800} ${fontSize}px "Barlow Condensed", "Source Sans 3", sans-serif`;
+      const maxBubbleW = Math.min(isLoud ? 316 : maxW, this.viewportW - 24);
+      const lines = wrapBubbleText(ctx, bubble.text, maxBubbleW - 26);
       const widestLine = lines.reduce(
-        (maxW, line) => Math.max(maxW, ctx.measureText(line).width),
+        (maxWLine, line) => Math.max(maxWLine, ctx.measureText(line).width),
         0
       );
-      const w = clamp(widestLine + 26, 76, maxBubbleW);
+      const w = clamp(widestLine + 28, 76, maxBubbleW);
       const lineHeight = fontSize + 4;
-      const h = lines.length * lineHeight + 14;
+      const h = lines.length * lineHeight + (isLoud ? 18 : 14);
 
-      const topClearance = anchorY - 68 * scale - h - 18;
-      const placeBelow = topClearance < 12;
+      const topClearance = anchorY - (headOffset + 2) * scale - h - 14;
+      const placeBelow = topClearance < 8;
 
-      const bx = clamp(anchorX - w / 2, 12, this.viewportW - w - 12);
-      const by = placeBelow
+      const shakeX = isLoud && !this.isReducedMotion() ? Math.sin(this.elapsed * 44) * 2.2 : 0;
+      const shakeY = isLoud && !this.isReducedMotion() ? Math.cos(this.elapsed * 37) * 1.6 : 0;
+      const bx = clamp(anchorX - w / 2, 12, this.viewportW - w - 12) + shakeX;
+      const by = (placeBelow
         ? Math.min(this.viewportH - h - 12, anchorY + 76 * scale + 14)
-        : Math.max(12, anchorY - 66 * scale - h - 14);
+        : Math.max(8, anchorY - headOffset * scale - h - 12)) + shakeY;
 
       const cx = bx + w / 2;
       const cy = by + h / 2;
+      const loudPulse = isLoud && !this.isReducedMotion() ? 1 + Math.abs(Math.sin(this.elapsed * 14)) * 0.035 : 1;
       ctx.translate(cx, cy);
-      ctx.scale(popIn, popIn);
+      ctx.scale(popIn * loudPulse, popIn * loudPulse);
       ctx.translate(-cx, -cy);
 
-      roundRectPath(ctx, bx, by, w, h, 12);
-      strokeAndFill(ctx, this.bubble.bg, 3);
+      if (isLoud) {
+        roundRectPath(ctx, bx - 4, by - 4, w + 8, h + 8, 15);
+        ctx.fillStyle = PALETTE.coral;
+        ctx.fill();
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
 
-      // Tail pointing toward Pizzino's mouth/head
+      roundRectPath(ctx, bx, by, w, h, 12);
+      strokeAndFill(ctx, bubble.bg, isLoud ? 3.5 : 3);
+
+      // Tail pointing toward character's mouth/head
       const tailX = clamp(anchorX, bx + 18, bx + w - 18);
       ctx.beginPath();
       if (placeBelow) {
@@ -1761,7 +2371,7 @@
         ctx.lineTo(tailX + 8, by + h - 2);
       }
       ctx.closePath();
-      ctx.fillStyle = this.bubble.bg;
+      ctx.fillStyle = bubble.bg;
       ctx.fill();
       ctx.strokeStyle = INK;
       ctx.lineWidth = 3;
@@ -1769,7 +2379,7 @@
       ctx.stroke();
 
       // Cover inner stroke seam
-      ctx.fillStyle = this.bubble.bg;
+      ctx.fillStyle = bubble.bg;
       ctx.fillRect(bx + 3, by + 3, w - 6, h - 6);
 
       ctx.fillStyle = INK;
@@ -1780,6 +2390,10 @@
         ctx.fillText(line, bx + w / 2, firstLineY + idx * lineHeight, w - 18);
       });
       ctx.restore();
+    }
+
+    drawSpeechBubble(ctx, anchorX, anchorY, scale, now) {
+      this.drawSpeechBubbleBox(ctx, this.bubble, anchorX, anchorY, scale, now);
     }
 
     render(now) {
@@ -1813,6 +2427,7 @@
         pose: this.pose,
         mood: this.mood,
         costume: this.costume,
+        prop: this.prop,
         t: this.isReducedMotion() ? 0 : this.elapsed,
         flipX: this.flipX,
         walkPhase: this.walkPhase,
@@ -1831,6 +2446,11 @@
         ctx.restore();
       }
 
+      if (this.inOutro) {
+        this.renderSofaSketch(ctx, now);
+      }
+
+      this.drawTantrumBurst(ctx, this.x, renderY, s, now);
       this.drawSpeechBubble(ctx, this.x, renderY, s, now);
     }
 

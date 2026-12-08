@@ -290,7 +290,13 @@ function resolveAudioUrl(url) {
 
   setMuted(muted) {
     this.isMuted = Boolean(muted);
+    if (!this.isMuted && !this.ctx) {
+      this.ensureContext();
+    }
     if (this.ctx && this.masterGain) {
+      if (!this.isMuted && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
       const now = this.ctx.currentTime;
       this.masterGain.gain.cancelScheduledValues(now);
       this.masterGain.gain.setTargetAtTime(this.isMuted ? 0 : 0.85, now, 0.04);
@@ -1660,6 +1666,95 @@ function resolveAudioUrl(url) {
 
     src.start(start);
     src.stop(start + dur + 0.05);
+  }
+
+  playPizzinoProtest() {
+    if (this.isMuted) return;
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running') return;
+
+    if (this.isShowRunning) {
+      this.duckBed(2.6);
+    }
+
+    const t = ctx.currentTime + 0.01;
+
+    // 1. Bullhorn switch-on crack + brief feedback squeal
+    this.playSnareCrack(t, 0.18, this.sfxBus);
+    const chirpOsc = ctx.createOscillator();
+    chirpOsc.type = 'square';
+    chirpOsc.frequency.setValueAtTime(640, t);
+    chirpOsc.frequency.exponentialRampToValueAtTime(1480, t + 0.12);
+    const chirpFilter = ctx.createBiquadFilter();
+    chirpFilter.type = 'bandpass';
+    chirpFilter.frequency.setValueAtTime(1550, t);
+    chirpFilter.Q.value = 3.2;
+    const chirpGain = ctx.createGain();
+    chirpGain.gain.setValueAtTime(0.0001, t);
+    chirpGain.gain.linearRampToValueAtTime(0.14, t + 0.02);
+    chirpGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+    chirpOsc.connect(chirpFilter);
+    chirpFilter.connect(chirpGain);
+    chirpGain.connect(this.sfxBus);
+    chirpOsc.start(t);
+    chirpOsc.stop(t + 0.17);
+
+    // 2. Three indignant megaphone squawks + furious foot stomps
+    const squawks = [
+      { offset: 0.14, dur: 0.25, f0: 510, fPeak: 670, fEnd: 390, pan: -0.25 },
+      { offset: 0.48, dur: 0.25, f0: 570, fPeak: 740, fEnd: 420, pan: 0.22 },
+      { offset: 0.84, dur: 0.48, f0: 650, fPeak: 870, fEnd: 310, pan: 0.0 }
+    ];
+
+    squawks.forEach((sq) => {
+      const st = t + sq.offset;
+      const oscA = ctx.createOscillator();
+      const oscB = ctx.createOscillator();
+      oscA.type = 'sawtooth';
+      oscB.type = 'square';
+
+      oscA.frequency.setValueAtTime(sq.f0, st);
+      oscA.frequency.exponentialRampToValueAtTime(sq.fPeak, st + sq.dur * 0.38);
+      oscA.frequency.exponentialRampToValueAtTime(sq.fEnd, st + sq.dur);
+
+      oscB.frequency.setValueAtTime(sq.f0 * 1.015, st);
+      oscB.frequency.exponentialRampToValueAtTime(sq.fPeak * 1.015, st + sq.dur * 0.38);
+      oscB.frequency.exponentialRampToValueAtTime(sq.fEnd * 0.99, st + sq.dur);
+
+      const shaper = ctx.createWaveShaper();
+      shaper.curve = this.driveCurve;
+
+      const hornFilter = ctx.createBiquadFilter();
+      hornFilter.type = 'bandpass';
+      hornFilter.frequency.setValueAtTime(1350, st);
+      hornFilter.Q.value = 2.1;
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, st);
+      g.gain.linearRampToValueAtTime(0.22, st + 0.025);
+      g.gain.setValueAtTime(0.2, st + sq.dur * 0.72);
+      g.gain.exponentialRampToValueAtTime(0.0001, st + sq.dur);
+
+      oscA.connect(shaper);
+      oscB.connect(shaper);
+      shaper.connect(hornFilter);
+      hornFilter.connect(g);
+      this.connectWithPan(g, sq.pan, this.sfxBus);
+
+      oscA.start(st);
+      oscB.start(st);
+      oscA.stop(st + sq.dur + 0.04);
+      oscB.stop(st + sq.dur + 0.04);
+    });
+
+    [0.14, 0.46, 0.78, 1.12].forEach((offset) => {
+      this.playImpactBoom(t + offset, 96, 0.36, this.sfxBus);
+      this.playSnareCrack(t + offset + 0.03, 0.14, this.sfxBus);
+    });
+
+    // 3. Comic protest horn accent ("HONK-HONK!")
+    this.playBrassChord(['B4', 'F5'], t + 1.42, 0.2, 0.22, 2400, this.sfxBus);
+    this.playBrassChord(['B4', 'F5'], t + 1.7, 0.36, 0.24, 2600, this.sfxBus);
   }
 }
 

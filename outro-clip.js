@@ -201,8 +201,226 @@
     ctx.restore();
   }
 
+  function drawPlayingCard(ctx, x, y, rot, bg, label, isMatta = false) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    roundRectPath(ctx, -12, -16, 24, 32, 4);
+    strokeAndFill(ctx, bg, 2.5);
+    roundRectPath(ctx, -9, -13, 18, 26, 2.5);
+    ctx.strokeStyle = isMatta ? PALETTE.coral : PALETTE.goldDeep;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    if (isMatta) {
+      drawCrown(ctx, 0, -4, 0.24, 0);
+    } else {
+      ctx.beginPath();
+      ctx.arc(0, -4, 5, 0, Math.PI * 2);
+      strokeAndFill(ctx, PALETTE.gold, 1.5);
+    }
+    ctx.fillStyle = INK;
+    ctx.font = '900 12px "Barlow Condensed", "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, 0, 7);
+    ctx.restore();
+  }
+
+  function drawMattaSpazialeTrailer(ctx, subTime, beat) {
+    drawGameBadge(ctx, 0, -98, 'TRAILER #3 • MATTA SPAZIALE 2 - MATTARELLA REVENGE', PALETTE.cyan, 476);
+
+    // Cosmic starfield
+    for (let i = 0; i < 16; i++) {
+      const sx = -225 + ((i * 61) % 450);
+      const sy = -68 + ((i * 37) % 136);
+      ctx.fillStyle = i % 3 === 0 ? PALETTE.cyan : i % 2 === 0 ? PALETTE.gold : '#FFFFFF';
+      ctx.globalAlpha = 0.45 + 0.55 * Math.abs(Math.sin(subTime * 3 + i));
+      ctx.beginPath();
+      ctx.arc(sx, sy, (i % 2) + 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Tiny Earth under threat on upper left
+    ctx.save();
+    ctx.translate(-196, -34);
+    ctx.beginPath();
+    ctx.arc(0, 0, 20, 0, Math.PI * 2);
+    strokeAndFill(ctx, '#2E86DE', 2.8);
+    ctx.fillStyle = '#2ECC71';
+    ctx.beginPath();
+    ctx.ellipse(-6, -4, 7, 5, 0.3, 0, Math.PI * 2);
+    ctx.ellipse(6, 5, 6, 8, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Hovering Alien UFO on upper right
+    const ufoY = -44 + Math.sin(subTime * 4) * 5;
+    ctx.save();
+    ctx.translate(194, ufoY);
+    ctx.fillStyle = 'rgba(53, 230, 201, 0.16)';
+    ctx.beginPath();
+    ctx.moveTo(-12, 8);
+    ctx.lineTo(12, 8);
+    ctx.lineTo(24, 38);
+    ctx.lineTo(-24, 38);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, -4, 13, Math.PI, 0);
+    strokeAndFill(ctx, PALETTE.cyan, 2.5);
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 24, 8, 0, 0, Math.PI * 2);
+    strokeAndFill(ctx, '#94A3B8', 2.8);
+    ctx.restore();
+
+    // Cosmic green felt 7 e mezzo table
+    roundRectPath(ctx, -98, 22, 196, 40, 16);
+    strokeAndFill(ctx, '#147A47', 3.5);
+    roundRectPath(ctx, -91, 26, 182, 32, 12);
+    ctx.strokeStyle = PALETTE.gold;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Cards on the table: 7 di Denari + Matta (½)
+    drawPlayingCard(ctx, -22, 34, -0.14, '#FFF8E6', '7', false);
+    drawPlayingCard(ctx, 14, 31, 0.14, PALETTE.gold, '½', true);
+
+    // Left: Cartoon Mattarella (Presidential suit, tricolor pin, silver hair, glasses!)
+    const mattaBob = beat.bounce * 5;
+    ctx.save();
+    ctx.translate(-126, 22 - mattaBob);
+    roundRectPath(ctx, -21, -2, 42, 40, 11);
+    strokeAndFill(ctx, '#1B2A4A', 3.5);
+    ctx.beginPath();
+    ctx.moveTo(-8, -2);
+    ctx.lineTo(8, -2);
+    ctx.lineTo(0, 15);
+    ctx.closePath();
+    strokeAndFill(ctx, '#FFFFFF', 2);
+    ctx.fillStyle = '#3B82F6';
+    ctx.fillRect(-2.5, 2, 5, 16);
+    // Tiny Italian tricolor lapel pin
+    ctx.fillStyle = '#2ECC71';
+    ctx.fillRect(-15, 7, 3, 6);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(-12, 7, 3, 6);
+    ctx.fillStyle = '#FF3B30';
+    ctx.fillRect(-9, 7, 3, 6);
+
+    // Head + swept silver hair + glasses
+    ctx.beginPath();
+    ctx.arc(0, -24, 20, 0, Math.PI * 2);
+    strokeAndFill(ctx, '#FFE0B5', 3.5);
+    ctx.beginPath();
+    ctx.arc(0, -30, 21, Math.PI * 0.92, Math.PI * 2.08);
+    ctx.quadraticCurveTo(6, -46, -15, -36);
+    ctx.closePath();
+    strokeAndFill(ctx, '#E2E8F0', 3);
+
+    // Rectangular glasses + determined revenge eyebrows
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.6;
+    ctx.strokeRect(-14, -30, 11, 8);
+    ctx.strokeRect(3, -30, 11, 8);
+    ctx.beginPath();
+    ctx.moveTo(-3, -26);
+    ctx.lineTo(3, -26);
+    ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.arc(-8.5, -26, 2.2, 0, Math.PI * 2);
+    ctx.arc(8.5, -26, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-14, -34);
+    ctx.lineTo(-4, -31);
+    ctx.moveTo(4, -31);
+    ctx.lineTo(14, -34);
+    ctx.strokeStyle = '#CBD5E1';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, -16, 7, 0.1 * Math.PI, 0.9 * Math.PI);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+
+    // Raised hand holding glowing Matta card
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(19, 6);
+    ctx.lineTo(36, -12 + Math.sin(subTime * 8) * 3);
+    ctx.stroke();
+    drawPlayingCard(ctx, 42, -20 + Math.sin(subTime * 8) * 3, 0.2, PALETTE.gold, '7½', true);
+    ctx.restore();
+
+    // Right: Panicking Alien Invader holding busted card!
+    const alienBob = Math.sin(subTime * 5 + 1) * 4;
+    ctx.save();
+    ctx.translate(126, 24 + alienBob);
+    roundRectPath(ctx, -20, -2, 40, 38, 12);
+    strokeAndFill(ctx, '#4C1D95', 3.5);
+    ctx.beginPath();
+    ctx.arc(0, 12, 6, 0, Math.PI * 2);
+    strokeAndFill(ctx, PALETTE.cyan, 2);
+
+    // Antennae
+    [-10, 10].forEach((ax, idx) => {
+      const sway = Math.sin(subTime * 8 + idx * 2) * 3;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(ax, -42);
+      ctx.lineTo(ax * 1.4 + sway, -56);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(ax * 1.4 + sway, -58, 4.5, 0, Math.PI * 2);
+      strokeAndFill(ctx, PALETTE.cyan, 2);
+    });
+
+    // Alien green dome head + 3 wide eyes
+    ctx.beginPath();
+    ctx.ellipse(0, -24, 22, 20, 0, 0, Math.PI * 2);
+    strokeAndFill(ctx, '#65E655', 3.5);
+    [
+      { ex: -10, ey: -24, r: 4.5 },
+      { ex: 0, ey: -31, r: 4 },
+      { ex: 10, ey: -24, r: 4.5 }
+    ].forEach((eye) => {
+      ctx.fillStyle = INK;
+      ctx.beginPath();
+      ctx.ellipse(eye.ex, eye.ey, eye.r, eye.r * 1.25, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(eye.ex - 1.2, eye.ey - 1.5, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    // Shocked O-mouth + sweat drop
+    ctx.beginPath();
+    ctx.ellipse(0, -13, 4.5, 6, 0, 0, Math.PI * 2);
+    strokeAndFill(ctx, '#1E1B4B', 2.2);
+    ctx.beginPath();
+    ctx.arc(-23, -30, 3.5, 0, Math.PI * 2);
+    strokeAndFill(ctx, PALETTE.cyan, 1.5);
+
+    // Busted hand card ('8!')
+    drawPlayingCard(ctx, -38, -8, -0.25, '#FEE2E2', '8!', false);
+    ctx.restore();
+
+    drawComicBurst(ctx, 0, -28, 42 + beat.pulse * 5, '7 E MEZZO!', PALETTE.gold, -0.06);
+
+    ctx.fillStyle = PALETTE.gold;
+    ctx.font = '800 15px "Barlow Condensed", "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('TEAM PIZZA ORIGINAL • 7½ NELLO SPAZIO', 0, 84);
+  }
+
   function drawFakeTrailerMontage(ctx, x, y, subTime, beat) {
-    const slot = Math.floor(subTime / 6.2) % 4;
+    const slot = Math.floor(subTime / 5.0) % 5;
     ctx.save();
     ctx.translate(x, y);
 
@@ -210,7 +428,7 @@
     roundRectPath(ctx, -270, -145, 540, 265, 16);
     strokeAndFill(ctx, '#1A1334', 5);
     roundRectPath(ctx, -252, -128, 504, 230, 10);
-    const bgColors = ['#2A1228', '#091A32', '#1C3E2A', '#3B1E12'];
+    const bgColors = ['#2A1228', '#091A32', '#0E1338', '#1C3E2A', '#3B1E12'];
     strokeAndFill(ctx, bgColors[slot], 3.5);
 
     if (slot === 0) {
@@ -253,8 +471,11 @@
       ctx.restore();
       drawComicBurst(ctx, 165, -20, 42, 'MIAO!', '#FFFFFF', 0.1);
     } else if (slot === 2) {
+      // "MATTA SPAZIALE 2 - MATTARELLA REVENGE" — Team Pizza's real 7 e mezzo vs Alien game!
+      drawMattaSpazialeTrailer(ctx, subTime, beat);
+    } else if (slot === 3) {
       // "SUPER PIZZA TAXI"
-      drawGameBadge(ctx, 0, -96, 'TRAILER #3 • SUPER PIZZA TAXI', PALETTE.gold);
+      drawGameBadge(ctx, 0, -96, 'TRAILER #4 • SUPER PIZZA TAXI', PALETTE.gold);
       const tx = -140 + ((subTime * 110) % 280);
       ctx.save();
       ctx.translate(tx, 26);
@@ -271,7 +492,7 @@
       drawComicBurst(ctx, 150, -25, 44, 'BEEP!', PALETTE.coral, -0.08, '#FFFFFF');
     } else {
       // "GRAND THEFT VESPA"
-      drawGameBadge(ctx, 0, -96, 'TRAILER #4 • GRAND THEFT VESPA', PALETTE.coral);
+      drawGameBadge(ctx, 0, -96, 'TRAILER #5 • GRAND THEFT VESPA', PALETTE.coral);
       const vx = -130 + ((subTime * 125) % 260);
       drawBandit(ctx, vx, 15, { scale: 0.95, carryingCrown: true, t: subTime });
       drawComicBurst(ctx, -145, -18, 46, 'VRUM!', PALETTE.cyan, -0.1);

@@ -692,6 +692,7 @@ function closeWinnerModal(immediate = false, notifyCompanion = true) {
 
   if (notifyCompanion && state.pizzino) {
     state.pizzino.onModalClose({
+      categoryId: state.activeCategoryId,
       revealedCount: getRevealedCount(),
       totalCount: state.categories.length,
       gotyRevealed: isGotyRevealed(),
@@ -1748,7 +1749,13 @@ async function startShowExperience() {
       getOutroClipTime: () =>
         state.outroClipPlayer
           ? state.outroClipPlayer.getCurrentTimeAndDuration().time
-          : audioEngine.getOutroPlaybackState()?.currentTime || 0
+          : audioEngine.getOutroPlaybackState()?.currentTime || 0,
+      onProtestSfx: () => audioEngine.playPizzinoProtest(),
+      onUnlockAudio: () => {
+        if (!audioEngine.isMuted) {
+          audioEngine.ensureContext();
+        }
+      }
     });
   }
 
