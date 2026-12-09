@@ -22,7 +22,11 @@
     drawPizzino,
     drawCrocche,
     drawSofa,
-    drawMusicNotes
+    drawMusicNotes,
+    drawKetchupSplat,
+    drawPizzinaNpc,
+    drawGtaSportsCar,
+    drawWantedStarsHud
   } = kit;
 
   const CARRY_FLAVORS = ['help', 'struggle', 'resigned'];
@@ -422,6 +426,7 @@
       this.reactedOutroMattaSlot = false;
       this.outroEnteredAt = 0;
       this.sofa = this.createEmptySofaState();
+      this.gtaOutro = this.createEmptyGtaOutroState();
 
       // Speech bubble state
       this.bubble = {
@@ -706,6 +711,9 @@
 
       if (!this.drag.moved && totalDist > 6) {
         this.drag.moved = true;
+        if (this.gtaOutro?.active) {
+          this.cancelGtaOutroSketch();
+        }
         this.applyCarryStyle(this.drag.flavor);
         this.say(pickRandom(CARRY_QUIPS[this.drag.flavor], this.lastQuip), {
           bg: this.drag.flavor === 'resigned' ? '#E8E3F5' : PALETTE.gold,
@@ -795,6 +803,13 @@
     triggerPoke() {
       const now = performance.now();
       this.markActivity(now);
+      if (this.inOutro && this.gtaOutro?.active) {
+        if (!this.isReducedMotion()) {
+          this.airVy = 135;
+          this.squash = 0.16;
+        }
+        return;
+      }
       this.clearTantrumState();
       this.mode = 'celebrate';
       this.pose = 'jump';
@@ -1125,6 +1140,623 @@
       }
     }
 
+    createEmptyGtaOutroState() {
+      return {
+        active: false,
+        phase: 'idle', // idle | driveIn | eject | shoot | standup | excuse | exit
+        startedAt: 0,
+        carX: -240,
+        carY: 0,
+        carStopX: 165,
+        carScale: 0.84,
+        doorOpen: 0,
+        wheelSpin: 0,
+        pizzinoAlighted: false,
+        pizzinoStopX: 340,
+        pizzinaX: -240,
+        pizzinaY: 0,
+        pizzinaStopX: 475,
+        pizzinaEjected: false,
+        pizzinaPose: 'sit-car',
+        pizzinaMood: 'smug',
+        pizzinaRot: 0,
+        pizzinaFlipX: true,
+        pizzinaWalkPhase: 0,
+        pizzinaBubble: { text: '', bg: '#FF85C0', bornAt: 0, until: 0, loud: false },
+        ketchupAmount: 0,
+        stars: 0,
+        siren: false,
+        calmHud: false,
+        hudAlpha: 0,
+        hudStatus: '',
+        muzzleFlash: 0,
+        shotIndex: 0,
+        ejectBurstUntil: 0,
+        splatBurstUntil: 0,
+        shades: true,
+        flags: {}
+      };
+    }
+
+    getGtaOutroLayout() {
+      const s = this.getScale();
+      const b = this.getBounds();
+      const floorY = clamp(this.getDefaultFloorY(), b.minY, b.maxY);
+      const carScale = this.viewportW < 520 ? 0.5 : this.viewportW < 900 ? 0.68 : 0.84;
+      const carHalfRight = 124 * carScale;
+      const carMinCenter = Math.round(126 * carScale) + 10;
+      const gapCarPizzino = Math.round(74 * s) + 22;
+      const gapPizzinoPizzina = Math.round(156 * s) + 28;
+      const preferredCarX = Math.min(165, this.viewportW * 0.19);
+      const maxCarX = Math.max(
+        carMinCenter,
+        this.viewportW - (carHalfRight + gapCarPizzino + gapPizzinoPizzina + 56 * s)
+      );
+      const carStopX = clamp(preferredCarX, carMinCenter, maxCarX);
+      const pizzinoStopX = clamp(carStopX + carHalfRight + gapCarPizzino, b.minX, b.maxX);
+      const pizzinaStopX = clamp(
+        pizzinoStopX + gapPizzinoPizzina,
+        pizzinoStopX + Math.round(92 * s),
+        this.viewportW - Math.round(48 * s)
+      );
+      return {
+        s,
+        b,
+        floorY,
+        groundY: floorY + 72 * s,
+        pizzinaGroundY: floorY + 42 * s,
+        carScale,
+        carStopX,
+        pizzinoStopX,
+        pizzinaStopX
+      };
+    }
+
+    spawnDustAt(gx, gy, count = 3) {
+      if (this.isReducedMotion()) return;
+      const s = this.getScale();
+      for (let i = 0; i < count; i++) {
+        this.particles.push({
+          kind: 'dust',
+          x: gx + (Math.random() - 0.5) * 24 * s,
+          y: gy - Math.random() * 6 * s,
+          vx: (Math.random() - 0.5) * 42,
+          vy: -(12 + Math.random() * 20),
+          r: (3.6 + Math.random() * 3.8) * s,
+          alpha: 0.72,
+          life: 0,
+          maxLife: 0.45 + Math.random() * 0.2,
+          color: '#FFF5DF'
+        });
+      }
+    }
+
+    spawnKetchupDrops(originX, originY, targetX, targetY) {
+      if (this.isReducedMotion()) return;
+      const s = this.getScale();
+      // Shot streak & ketchup splash droplets onto Pizzina
+      const colors = ['#E11D2E', '#FF4D5A', '#FF6B6B', '#FFC93C'];
+      for (let i = 0; i < 12; i++) {
+        const isMuzzle = i < 3;
+        const px = isMuzzle ? originX : targetX + (Math.random() - 0.5) * 28 * s;
+        const py = isMuzzle ? originY : targetY + (Math.random() - 0.5) * 18 * s;
+        const angle = -Math.PI * 0.85 + Math.random() * Math.PI * 0.7;
+        const speed = (65 + Math.random() * 145) * s;
+        this.particles.push({
+          kind: 'spark',
+          x: px,
+          y: py,
+          vx: isMuzzle ? (targetX - originX) * 2.2 : Math.cos(angle) * speed,
+          vy: isMuzzle ? (targetY - originY) * 2.2 : Math.sin(angle) * speed - 65 * s,
+          r: (isMuzzle ? 3.2 : 4 + Math.random() * 3.5) * s,
+          rot: Math.random() * Math.PI * 2,
+          spin: (Math.random() - 0.5) * 12,
+          alpha: 1,
+          life: 0,
+          maxLife: isMuzzle ? 0.28 : 0.65 + Math.random() * 0.35,
+          color: isMuzzle ? '#FFC93C' : colors[i % colors.length]
+        });
+      }
+
+      this.particles.push({
+        kind: 'shout',
+        text: 'BANG!',
+        x: originX + 12 * s,
+        y: originY - 12 * s,
+        vx: 16 * s,
+        vy: -26 * s,
+        r: 17 * s,
+        rot: -0.14 + (Math.random() - 0.5) * 0.2,
+        alpha: 1,
+        life: 0,
+        maxLife: 0.52,
+        color: '#FFC93C'
+      });
+    }
+
+    startGtaOutroSketch(now = performance.now()) {
+      const layout = this.getGtaOutroLayout();
+      const gta = this.createEmptyGtaOutroState();
+      gta.active = true;
+      gta.startedAt = now;
+      gta.carScale = layout.carScale;
+      gta.carStopX = layout.carStopX;
+      gta.carY = layout.groundY;
+      gta.pizzinoStopX = layout.pizzinoStopX;
+      gta.pizzinaStopX = layout.pizzinaStopX;
+
+      this.clearTantrumState();
+      this.targetX = null;
+      this.targetY = null;
+      this.onArriveCallback = null;
+      this.sweat = false;
+      this.showNotes = false;
+      this.airHeight = 0;
+      this.airVy = 0;
+
+      if (this.isReducedMotion()) {
+        gta.phase = 'excuse';
+        gta.carX = layout.carStopX;
+        gta.doorOpen = 1;
+        gta.pizzinoAlighted = true;
+        gta.pizzinaEjected = true;
+        gta.pizzinaX = layout.pizzinaStopX;
+        gta.pizzinaY = layout.floorY;
+        gta.pizzinaPose = 'stand';
+        gta.pizzinaMood = 'annoyed';
+        gta.pizzinaFlipX = true;
+        gta.ketchupAmount = 1;
+        gta.stars = 1;
+        gta.calmHud = true;
+        gta.hudAlpha = 1;
+        gta.hudStatus = 'SOLO KETCHUP: 1★';
+        gta.shades = false;
+        gta.pizzinaBubble = {
+          text: 'Coglione, è una pistola a ketchup quella!',
+          bg: '#FF85C0',
+          bornAt: now,
+          until: now + 5000,
+          loud: true
+        };
+
+        this.x = layout.pizzinoStopX;
+        this.y = layout.floorY;
+        this.flipX = false;
+        this.mode = 'celebrate';
+        this.pose = 'shrug';
+        this.mood = 'nervous';
+        this.costume = this.getBaseCostume();
+        this.sweat = true;
+        this.reactionUntil = now + 7000;
+        this.nextIdleActionAt = now + 7200;
+        this.say('È solo ketchup, tranquilli! 🍅😅', { bg: PALETTE.gold, duration: 5400, loud: true });
+      } else {
+        gta.phase = 'driveIn';
+        gta.carX = -240 * layout.carScale;
+        gta.pizzinaX = gta.carX + 14 * layout.carScale;
+        gta.pizzinaY = layout.floorY;
+        gta.shades = true;
+
+        this.x = gta.carX - 18 * layout.carScale;
+        this.y = layout.groundY - 62 * layout.carScale;
+        this.flipX = false;
+        this.mode = 'celebrate';
+        this.pose = 'sit';
+        this.mood = 'cool';
+        this.costume = this.getBaseCostume();
+        this.reactionUntil = now + 22000;
+        this.nextIdleActionAt = now + 22500;
+      }
+
+      this.gtaOutro = gta;
+    }
+
+    cancelGtaOutroSketch() {
+      if (!this.gtaOutro) return;
+      this.gtaOutro = this.createEmptyGtaOutroState();
+      this.prop = 'none';
+      this.sweat = false;
+    }
+
+    updateGtaOutro(dt, now) {
+      const gta = this.gtaOutro;
+      if (!gta || !gta.active) return;
+
+      const layout = this.getGtaOutroLayout();
+      gta.carScale = layout.carScale;
+      gta.carStopX = layout.carStopX;
+      gta.carY = layout.groundY;
+      gta.pizzinoStopX = layout.pizzinoStopX;
+      gta.pizzinaStopX = layout.pizzinaStopX;
+
+      const elapsedSec = (now - gta.startedAt) / 1000;
+      const flags = gta.flags;
+
+      if (this.isReducedMotion()) {
+        gta.carX = layout.carStopX;
+        gta.pizzinaX = layout.pizzinaStopX;
+        gta.pizzinaY = layout.floorY;
+        this.x = layout.pizzinoStopX;
+        this.y = layout.floorY;
+        if (elapsedSec >= 6.8) {
+          this.cancelGtaOutroSketch();
+          this.mode = 'celebrate';
+          this.pose = 'dance';
+          this.mood = 'sing';
+          this.costume = this.getBaseCostume();
+          this.flipX = this.getOutroVideoCenterX() < this.x;
+          this.reactionUntil = now + 3000;
+          this.nextIdleActionAt = now + 4500;
+        }
+        return;
+      }
+
+      if (elapsedSec < 2.8) {
+        gta.phase = 'driveIn';
+        const p = clamp(elapsedSec / 2.8, 0, 1);
+        const ease = 1 - Math.pow(1 - p, 2.35);
+        gta.carX = lerp(-240 * gta.carScale, gta.carStopX, ease);
+        gta.wheelSpin += (1 - p * 0.85) * dt * 18;
+        gta.pizzinoAlighted = false;
+        this.x = gta.carX - 18 * gta.carScale;
+        this.y = layout.groundY - 62 * gta.carScale;
+        this.flipX = false;
+        this.pose = 'sit';
+        this.mood = 'cool';
+        gta.shades = true;
+
+        if (p < 0.88 && (!flags.lastCarDustAt || now - flags.lastCarDustAt > 110)) {
+          flags.lastCarDustAt = now;
+          this.spawnDustAt(gta.carX - 96 * gta.carScale, layout.groundY, 2);
+        }
+        if (elapsedSec >= 0.3 && !flags.driveQuip) {
+          flags.driveQuip = true;
+          this.say('ARRIVA IL GOTY!! VROOM!! 🏎️💨', { bg: PALETTE.gold, duration: 2100 });
+        }
+      } else if (elapsedSec < 6.2) {
+        gta.phase = 'eject';
+        gta.carX = gta.carStopX;
+        gta.doorOpen = clamp((elapsedSec - 2.8) / 0.4, 0, 1);
+
+        // First Pizzina is shoved out of the car and lands flat on the ground
+        if (elapsedSec >= 2.95) {
+          gta.pizzinaEjected = true;
+          const ep = clamp((elapsedSec - 2.95) / 1.0, 0, 1);
+          gta.pizzinaX = lerp(gta.carStopX + 26 * gta.carScale, gta.pizzinaStopX, ep);
+          gta.pizzinaY = lerp(
+            layout.groundY - 56 * gta.carScale,
+            layout.pizzinaGroundY,
+            ep
+          ) - Math.sin(ep * Math.PI) * 86 * layout.s;
+          gta.pizzinaRot = ep < 1 ? ep * (Math.PI * 2 + Math.PI * 0.44) : Math.PI * 0.44;
+          gta.pizzinaPose = ep < 1 ? 'tumble' : 'ground';
+          gta.pizzinaMood = 'shocked';
+          gta.pizzinaFlipX = true;
+
+          if (!flags.ejectBurst) {
+            flags.ejectBurst = true;
+            gta.ejectBurstUntil = now + 950;
+            gta.hudAlpha = 1;
+            gta.stars = 1;
+            gta.hudStatus = 'SCARICO IN DOPPIA FILA';
+          }
+          if (ep >= 1 && !flags.pizzinaLanded) {
+            flags.pizzinaLanded = true;
+            this.spawnDustAt(gta.pizzinaStopX, layout.groundY, 5);
+            gta.pizzinaBubble = {
+              text: 'EHI!! MA CHE MODI SONO?! 👠',
+              bg: '#FF85C0',
+              bornAt: now,
+              until: now + 1900,
+              loud: false
+            };
+          }
+        }
+
+        // Then Pizzino hops out and walks clear past the car nose
+        if (elapsedSec >= 3.4) {
+          gta.pizzinoAlighted = true;
+          const stepP = clamp((elapsedSec - 3.4) / 1.15, 0, 1);
+          this.x = lerp(gta.carStopX + 10 * gta.carScale, gta.pizzinoStopX, stepP);
+          this.y = layout.floorY - Math.sin(Math.min(1, stepP * 2.2) * Math.PI) * 26 * layout.s;
+          this.flipX = false;
+          this.pose = stepP < 1 ? 'walk' : 'point';
+          this.walkPhase += dt * 11;
+          this.mood = 'cool';
+          gta.shades = true;
+        } else {
+          this.x = gta.carStopX - 18 * gta.carScale;
+          this.y = layout.groundY - 62 * gta.carScale;
+        }
+      } else if (elapsedSec < 10.8) {
+        gta.phase = 'shoot';
+        gta.carX = gta.carStopX;
+        gta.doorOpen = 1;
+        gta.pizzinoAlighted = true;
+        this.x = gta.pizzinoStopX;
+        this.y = layout.floorY;
+        this.flipX = false;
+        this.pose = 'aim-down';
+        this.prop = 'gta-gun';
+        this.mood = 'cool';
+        gta.shades = true;
+        gta.pizzinaEjected = true;
+        gta.pizzinaX = gta.pizzinaStopX;
+        gta.pizzinaY = layout.pizzinaGroundY;
+        gta.pizzinaRot = Math.PI * 0.44;
+        gta.pizzinaPose = 'ground';
+        gta.pizzinaFlipX = true;
+
+        if (!flags.coldBloodQuip) {
+          flags.coldBloodQuip = true;
+          this.say('Nessun testimone a Vice Pizza...', { bg: '#FFFFFF', duration: 1700 });
+        }
+
+        const shotTimes = [7.0, 7.55, 8.1, 8.65];
+        while (gta.shotIndex < shotTimes.length && elapsedSec >= shotTimes[gta.shotIndex]) {
+          gta.shotIndex += 1;
+          gta.muzzleFlash = 1.25;
+          this.rot = -0.1;
+          this.squash = 0.12;
+          this.spawnKetchupDrops(
+            this.x + 56 * layout.s,
+            this.y + 18 * layout.s,
+            gta.pizzinaStopX,
+            layout.pizzinaGroundY - 6 * layout.s
+          );
+        }
+        gta.muzzleFlash = Math.max(0, gta.muzzleFlash - dt * 8);
+        gta.ketchupAmount = clamp((elapsedSec - 7.1) / 1.4, 0, 1);
+
+        if (elapsedSec >= 7.15 && !flags.splatBurst) {
+          flags.splatBurst = true;
+          gta.splatBurstUntil = now + 1350;
+          gta.pizzinaMood = 'annoyed';
+        }
+        if (elapsedSec >= 7.75 && !flags.wantedThree) {
+          flags.wantedThree = true;
+          gta.stars = 3;
+          gta.siren = true;
+          gta.hudStatus = 'CRIMINALITÀ A 3 STELLE!';
+        }
+        if (elapsedSec >= 8.9 && !flags.pizzinaKetchupQuip) {
+          flags.pizzinaKetchupQuip = true;
+          gta.pizzinaBubble = {
+            text: 'MA CHE SPARI?! È FREDDO!! 🍅',
+            bg: '#FFFFFF',
+            bornAt: now,
+            until: now + 1700,
+            loud: false
+          };
+        }
+      } else if (elapsedSec < 14.8) {
+        gta.phase = 'standup';
+        gta.carX = gta.carStopX;
+        gta.doorOpen = 1;
+        gta.pizzinoAlighted = true;
+        gta.muzzleFlash = 0;
+        gta.ketchupAmount = 1;
+        this.x = gta.pizzinoStopX;
+        this.y = layout.floorY;
+        this.flipX = false;
+        this.prop = 'none';
+        this.pose = 'idle';
+        this.mood = 'smug';
+        gta.shades = true;
+
+        const riseP = clamp((elapsedSec - 10.8) / 0.65, 0, 1);
+        gta.pizzinaEjected = true;
+        gta.pizzinaX = gta.pizzinaStopX;
+        gta.pizzinaY = lerp(layout.pizzinaGroundY, layout.floorY, riseP);
+        gta.pizzinaRot = lerp(Math.PI * 0.44, 0, riseP);
+        gta.pizzinaPose = riseP < 0.7 ? 'ground' : 'stand';
+        gta.pizzinaMood = 'annoyed';
+        gta.pizzinaFlipX = true;
+
+        if (elapsedSec >= 11.45 && !flags.pizzinaInsultQuip) {
+          flags.pizzinaInsultQuip = true;
+          gta.pizzinaBubble = {
+            text: 'Coglione, è una pistola a ketchup quella!',
+            bg: '#FF85C0',
+            bornAt: now,
+            until: now + 3250,
+            loud: true
+          };
+        }
+      } else if (elapsedSec < 18.2) {
+        gta.phase = 'excuse';
+        gta.carX = gta.carStopX;
+        gta.doorOpen = 1;
+        gta.pizzinoAlighted = true;
+        gta.muzzleFlash = 0;
+        gta.ketchupAmount = 1;
+        this.x = gta.pizzinoStopX;
+        this.y = layout.floorY;
+        this.flipX = false;
+        this.prop = 'none';
+        this.pose = 'shrug';
+        this.mood = 'nervous';
+        this.sweat = true;
+        gta.shades = false;
+
+        // Pizzina turns and storms offscreen right
+        const walkP = clamp((elapsedSec - 14.8) / 2.8, 0, 1);
+        gta.pizzinaPose = 'walk';
+        gta.pizzinaFlipX = false;
+        gta.pizzinaWalkPhase += dt * 12;
+        gta.pizzinaX = lerp(gta.pizzinaStopX, this.viewportW + 140, walkP);
+        gta.pizzinaY = layout.floorY;
+        gta.pizzinaRot = 0;
+
+        if (!flags.excuseQuip) {
+          flags.excuseQuip = true;
+          this.say('È solo ketchup, tranquilli! 🍅😅', {
+            bg: PALETTE.gold,
+            duration: 3100,
+            loud: true
+          });
+        }
+        if (elapsedSec >= 16.4 && !flags.starDropTwo) {
+          flags.starDropTwo = true;
+          gta.stars = 2;
+          gta.siren = false;
+          gta.hudStatus = 'CONTROLLO CONDIMENTO...';
+        }
+        if (elapsedSec >= 17.1 && !flags.starDropOne) {
+          flags.starDropOne = true;
+          gta.stars = 1;
+          gta.calmHud = true;
+          gta.hudStatus = 'SOLO KETCHUP: 1★';
+        }
+      } else if (elapsedSec < 20.6) {
+        gta.phase = 'exit';
+        gta.pizzinoAlighted = true;
+        gta.pizzinaEjected = false;
+        this.prop = 'none';
+        this.sweat = false;
+        gta.shades = false;
+
+        // Pizzino walks forward away from the car while the car closes door & drives away
+        const stepP = clamp((elapsedSec - 18.2) / 1.4, 0, 1);
+        this.x = lerp(gta.pizzinoStopX, Math.min(layout.b.maxX, gta.pizzinoStopX + 46 * layout.s), stepP);
+        this.y = layout.floorY;
+        this.pose = stepP < 1 ? 'walk' : 'wave';
+        this.walkPhase += dt * 10;
+        this.mood = 'happy';
+
+        gta.doorOpen = clamp(1 - (elapsedSec - 18.2) / 0.4, 0, 1);
+        if (elapsedSec >= 18.55) {
+          const cp = clamp((elapsedSec - 18.55) / 1.85, 0, 1);
+          gta.carX = lerp(gta.carStopX, -280 * gta.carScale, cp * cp);
+          gta.wheelSpin -= cp * dt * 20;
+        }
+        gta.hudAlpha = clamp(1 - (elapsedSec - 19.2) / 1.15, 0, 1);
+      } else {
+        this.cancelGtaOutroSketch();
+        this.flipX = this.getOutroVideoCenterX() < this.x;
+        this.mode = 'celebrate';
+        this.pose = 'dance';
+        this.mood = 'sing';
+        this.costume = this.getBaseCostume();
+        this.showNotes = true;
+        this.reactionUntil = now + 3800;
+        this.nextIdleActionAt = now + 4200;
+        this.say('ORA SI BALLA SUL FINALE! ♪', { bg: PALETTE.gold, duration: 2800 });
+      }
+    }
+
+    renderGtaOutroSketch(ctx, now) {
+      const gta = this.gtaOutro;
+      if (!gta || !gta.active) return;
+
+      const layout = this.getGtaOutroLayout();
+      const s = layout.s;
+      const t = this.isReducedMotion() ? 0 : this.elapsed;
+
+      // Ground ketchup pool under Pizzina
+      if (gta.ketchupAmount > 0.02) {
+        drawKetchupSplat(ctx, gta.pizzinaX, layout.groundY + 1, {
+          scale: s * 0.96,
+          amount: gta.ketchupAmount,
+          t
+        });
+      }
+
+      // Luxury GTA VI car (draws seated occupants inside until they disembark)
+      drawGtaSportsCar(ctx, gta.carX, layout.groundY, {
+        scale: gta.carScale,
+        doorOpen: gta.doorOpen,
+        wheelSpin: gta.wheelSpin,
+        bounce: gta.phase === 'driveIn' && !this.isReducedMotion() ? Math.sin(t * 24) * 1.4 : 0,
+        label: 'GTA VI',
+        renderOccupants: (carCtx) => {
+          if (!gta.pizzinoAlighted) {
+            drawPizzino(carCtx, -22, -64, {
+              scale: 0.62,
+              pose: 'sit',
+              mood: 'cool',
+              costume: this.getBaseCostume(),
+              shades: true,
+              shadowAlpha: 0,
+              t
+            });
+          }
+          if (!gta.pizzinaEjected && gta.phase !== 'exit') {
+            drawPizzinaNpc(carCtx, 18, -62, {
+              scale: 0.56,
+              pose: 'sit-car',
+              mood: 'smug',
+              t
+            });
+          }
+        }
+      });
+
+      // Ejected Pizzina NPC on the pavement
+      if (gta.pizzinaEjected) {
+        drawPizzinaNpc(ctx, gta.pizzinaX, gta.pizzinaY, {
+          scale: s * 0.96,
+          pose: gta.pizzinaPose,
+          mood: gta.pizzinaMood,
+          ketchup: gta.ketchupAmount,
+          flipX: gta.pizzinaFlipX,
+          rot: gta.pizzinaRot,
+          t,
+          walkPhase: gta.pizzinaWalkPhase
+        });
+
+        if (gta.pizzinaBubble.text && now <= gta.pizzinaBubble.until) {
+          this.drawSpeechBubbleBox(ctx, gta.pizzinaBubble, gta.pizzinaX, gta.pizzinaY, s, now, {
+            headOffset: gta.pizzinaPose === 'ground' ? 38 : 68,
+            maxW: 265
+          });
+        }
+      }
+
+      // Comic bursts for ejection and ketchup splat
+      if (now <= gta.ejectBurstUntil) {
+        drawComicBurst(
+          ctx,
+          gta.pizzinaX + 18 * s,
+          gta.pizzinaY - 48 * s,
+          30 * s,
+          'OUT!',
+          '#FF4FA3',
+          0.12,
+          '#FFFFFF'
+        );
+      }
+      if (now <= gta.splatBurstUntil) {
+        drawComicBurst(
+          ctx,
+          gta.pizzinaX + 26 * s,
+          gta.pizzinaY - 52 * s,
+          36 * s,
+          'SPLAT!',
+          '#E11D2E',
+          -0.1,
+          '#FFFFFF'
+        );
+      }
+
+      // GTA Wanted Stars HUD at top center
+      if (gta.hudAlpha > 0.01) {
+        const hudScale = this.viewportW < 520 ? 0.8 : 0.94;
+        const hudX = this.viewportW * 0.5;
+        const hudY = this.viewportW < 640 ? 68 : 38;
+        drawWantedStarsHud(ctx, hudX, hudY, {
+          scale: hudScale,
+          stars: gta.stars,
+          maxStars: 5,
+          siren: gta.siren,
+          statusText: gta.hudStatus,
+          calm: gta.calmHud,
+          alpha: gta.hudAlpha,
+          t
+        });
+      }
+    }
+
     markActivity(now = performance.now()) {
       this.lastActivityAt = now;
     }
@@ -1360,6 +1992,7 @@
       this.reactedOutroMattaSlot = false;
       this.outroEnteredAt = performance.now();
       this.sofa = this.createEmptySofaState();
+      this.gtaOutro = this.createEmptyGtaOutroState();
       this.costume = this.getBaseCostume();
       this.mood = 'hype';
       this.sweat = false;
@@ -1368,35 +2001,9 @@
       this.airVy = 0;
       this.outroStepCount = 0;
 
-      const destX = clamp(Math.min(185, this.viewportW * 0.24), b.minX, b.maxX);
-      const startDanceAndWatch = () => {
-        this.flipX = this.getOutroVideoCenterX() < this.x;
-        this.mode = 'celebrate';
-        this.pose = 'dance';
-        this.mood = 'sing';
-        this.costume = this.getBaseCostume();
-        this.showNotes = true;
-        this.reactionUntil = performance.now() + 4200;
-        this.nextIdleActionAt = performance.now() + 4400;
-        this.say('ECCOMI! SI BALLA SUL FINALE! ♪', { bg: PALETTE.gold, duration: 3000 });
-      };
-
-      if (this.isReducedMotion()) {
-        this.x = destX;
-        this.y = floorY;
-        startDanceAndWatch();
-      } else {
-        this.x = -76;
-        this.y = floorY;
-        this.flipX = false;
-        this.walkTo(destX, floorY, {
-          speed: 350,
-          pose: 'run',
-          onArrive: startDanceAndWatch
-        });
-      }
-
       const now = performance.now();
+      this.startGtaOutroSketch(now);
+
       this.markActivity(now);
       this.syncHitboxGeometry();
       this.startLoop();
@@ -1425,6 +2032,7 @@
       this.clearTantrumState();
       this.reactedOutroMattaSlot = false;
       this.sofa = this.createEmptySofaState();
+      this.gtaOutro = this.createEmptyGtaOutroState();
       this.costume = this.getBaseCostume();
       this.mood = 'happy';
       this.sweat = false;
@@ -1479,6 +2087,7 @@
       this.drag = null;
       this.clearTantrumState();
       this.sofa = this.createEmptySofaState();
+      this.gtaOutro = this.createEmptyGtaOutroState();
       this.detachGlobalDragListeners();
       this.hitbox.classList.remove('is-grabbed', 'is-outro');
       this.canvas.classList.remove('is-outro');
@@ -1791,6 +2400,7 @@
 
     onAudioStateChange({ isShowRunning, isMuted }) {
       if (!this.isVisible || this.drag) return;
+      if (this.inOutro && this.gtaOutro?.active) return;
       const now = performance.now();
       this.markActivity(now);
       this.wakeIfSleeping(false);
@@ -2057,6 +2667,9 @@
       if (this.mode === 'grabbed' && this.drag) {
         if (!this.drag.moved && now - this.drag.startTime > 240) {
           this.drag.moved = true;
+          if (this.gtaOutro?.active) {
+            this.cancelGtaOutroSketch();
+          }
           this.applyCarryStyle(this.drag.flavor);
           this.say(pickRandom(CARRY_QUIPS[this.drag.flavor], this.lastQuip), {
             bg: this.drag.flavor === 'resigned' ? '#E8E3F5' : PALETTE.gold,
@@ -2166,12 +2779,13 @@
         if (this.inOutro) {
           const outroT = Math.max(0, Number(this.getOutroClipTime()) || 0);
           const timeOnOutroMs = now - (this.outroEnteredAt || now);
-          if (!this.sofa.active && (outroT >= 120 || timeOnOutroMs >= 120000)) {
+          this.updateGtaOutro(dt, now);
+          if (!this.sofa.active && !this.gtaOutro?.active && (outroT >= 120 || timeOnOutroMs >= 120000)) {
             this.startOutroSofaSketch(now);
           }
           this.updateSofa(dt, now);
 
-          if (!this.drag) {
+          if (!this.drag && !this.gtaOutro?.active) {
             if (outroT < 101 || outroT >= 126) {
               this.reactedOutroMattaSlot = false;
             } else if (outroT >= 111.0 && outroT < 116.0 && !this.reactedOutroMattaSlot) {
@@ -2204,6 +2818,7 @@
 
         // Reaction expiry -> settle peacefully back to idle
         if (
+          !this.gtaOutro?.active &&
           (this.mode === 'celebrate' || this.mode === 'suspense' || this.mode === 'tantrum') &&
           this.reactionUntil > 0 &&
           now > this.reactionUntil
@@ -2418,27 +3033,38 @@
       const shadowScale = clamp(1 - shadowDrop / 140, 0.52, 1);
       const shadowAlpha = clamp(0.3 - shadowDrop / 240, 0.12, 0.3);
 
+      const gtaActive = this.inOutro && this.gtaOutro?.active;
+      const pizzinoInsideCar = gtaActive && !this.gtaOutro.pizzinoAlighted;
+
+      if (gtaActive) {
+        this.renderGtaOutroSketch(ctx, now);
+      }
+
+      if (!pizzinoInsideCar) {
+        drawPizzino(ctx, this.x, renderY, {
+          scale: s,
+          rot: this.rot,
+          squash: this.squash,
+          pose: this.pose,
+          mood: this.mood,
+          costume: this.costume,
+          prop: this.prop,
+          t: this.isReducedMotion() ? 0 : this.elapsed,
+          flipX: this.flipX,
+          walkPhase: this.walkPhase,
+          dangleSwing: this.dangleSwing,
+          shadowY,
+          shadowScale,
+          shadowAlpha,
+          sweat: this.sweat,
+          shades: gtaActive ? this.gtaOutro.shades : false,
+          muzzleFlash: gtaActive ? this.gtaOutro.muzzleFlash : 0
+        });
+      }
+
       this.drawParticles(ctx);
 
-      drawPizzino(ctx, this.x, renderY, {
-        scale: s,
-        rot: this.rot,
-        squash: this.squash,
-        pose: this.pose,
-        mood: this.mood,
-        costume: this.costume,
-        prop: this.prop,
-        t: this.isReducedMotion() ? 0 : this.elapsed,
-        flipX: this.flipX,
-        walkPhase: this.walkPhase,
-        dangleSwing: this.dangleSwing,
-        shadowY,
-        shadowScale,
-        shadowAlpha,
-        sweat: this.sweat
-      });
-
-      if (this.showNotes && !this.isReducedMotion()) {
+      if (this.showNotes && !this.isReducedMotion() && !pizzinoInsideCar) {
         ctx.save();
         ctx.translate(this.x, renderY);
         ctx.scale(s, s);

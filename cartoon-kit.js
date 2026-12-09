@@ -330,7 +330,9 @@
       shadowY = 74,
       shadowScale = 1,
       shadowAlpha = 0.28,
-      sweat = false
+      sweat = false,
+      shades = false,
+      muzzleFlash = 0
     } = opts;
 
     ctx.save();
@@ -538,6 +540,16 @@
       leftHandY = -6 + Math.sin(t * 20) * 9;
       rightHandX = 44;
       rightHandY = 6 + Math.sin(t * 22) * 3;
+    } else if (pose === 'aim-down') {
+      leftHandX = -42;
+      leftHandY = 14;
+      rightHandX = 56;
+      rightHandY = 26;
+    } else if (pose === 'shrug') {
+      leftHandX = -52;
+      leftHandY = -6 + Math.sin(t * 8) * 3;
+      rightHandX = 52;
+      rightHandY = -6 - Math.sin(t * 8) * 3;
     }
 
     if (prop === 'beer') {
@@ -864,7 +876,7 @@
       }
     });
 
-    if (costume === 'spy' || costume === 'racer' || variant === 'gourmet') {
+    if (shades || costume === 'spy' || costume === 'racer' || variant === 'gourmet') {
       ctx.fillStyle = variant === 'gourmet' ? 'rgba(139, 92, 246, 0.65)' : '#181427';
       ctx.strokeStyle = INK;
       ctx.lineWidth = 3;
@@ -1210,6 +1222,26 @@
 
     if (prop === 'beer') {
       drawBeerMug(ctx, rightHandX, rightHandY - 10, 0.95, 0.12);
+    } else if (prop === 'gta-gun') {
+      ctx.save();
+      ctx.translate(rightHandX, rightHandY);
+      ctx.rotate(pose === 'aim-down' ? 0.42 : 0.12);
+      // Cartoon retro pistol grip & slide
+      roundRectPath(ctx, -4, -1, 10, 18, 3);
+      strokeAndFill(ctx, '#2C2248', 3);
+      roundRectPath(ctx, -4, -10, 32, 11, 3);
+      strokeAndFill(ctx, '#CBD5E1', 3);
+      ctx.fillStyle = PALETTE.gold;
+      ctx.fillRect(4, -7, 16, 3);
+      if (muzzleFlash > 0) {
+        ctx.save();
+        ctx.translate(34, -4);
+        ctx.scale(muzzleFlash, muzzleFlash);
+        drawStar(ctx, 0, 0, 7, 18, 7, '#FFC93C', 2.5);
+        drawStar(ctx, 0, 0, 5, 9, 4, '#FFFFFF', 1.5);
+        ctx.restore();
+      }
+      ctx.restore();
     }
 
     ctx.restore();
@@ -1867,6 +1899,630 @@
     }
   }
 
+  /**
+   * Glossy tomato ketchup puddle + splat droplets for the GTA VI pizza parody gag.
+   */
+  function drawKetchupSplat(ctx, x, y, opts = {}) {
+    const { scale = 1, amount = 1, t = 0 } = opts;
+    if (amount <= 0.01) return;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale * amount, scale * amount);
+
+    // Main irregular ketchup pool on pavement
+    ctx.beginPath();
+    ctx.moveTo(-58, 2);
+    ctx.bezierCurveTo(-66, -12, -26, -18, -2, -13);
+    ctx.bezierCurveTo(28, -20, 66, -10, 60, 4);
+    ctx.bezierCurveTo(54, 16, 18, 17, -4, 14);
+    ctx.bezierCurveTo(-28, 18, -52, 13, -58, 2);
+    ctx.closePath();
+    strokeAndFill(ctx, '#D91E2A', 3.5);
+
+    // Glossy cartoon highlight swirls
+    ctx.fillStyle = '#FF6B6B';
+    ctx.beginPath();
+    ctx.ellipse(-22, -3, 14, 4, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(24, 2, 11, 3.2, 0.18, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Satellite ketchup drops
+    [
+      { dx: -72, dy: -6, r: 6 },
+      { dx: 70, dy: 6, r: 7 },
+      { dx: 44, dy: -18, r: 4.5 },
+      { dx: -42, dy: 18, r: 5 }
+    ].forEach((d, idx) => {
+      const pulse = 1 + Math.sin(t * 4 + idx) * 0.05;
+      ctx.beginPath();
+      ctx.arc(d.dx, d.dy, d.r * pulse, 0, Math.PI * 2);
+      strokeAndFill(ctx, '#E11D2E', 2.2);
+    });
+
+    // Tipped-over cartoon ketchup squeeze bottle beside the puddle
+    ctx.save();
+    ctx.translate(58, -10);
+    ctx.rotate(1.18);
+    roundRectPath(ctx, -10, -18, 20, 32, 6);
+    strokeAndFill(ctx, '#E11D2E', 3);
+    roundRectPath(ctx, -8, -8, 16, 14, 3);
+    strokeAndFill(ctx, '#FFF5DF', 2);
+    ctx.fillStyle = '#E11D2E';
+    ctx.font = '900 10px "Barlow Condensed", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('K', 0, -1);
+    // Nozzle cap
+    ctx.beginPath();
+    ctx.moveTo(-5, -18);
+    ctx.lineTo(0, -28);
+    ctx.lineTo(5, -18);
+    ctx.closePath();
+    strokeAndFill(ctx, '#FFFFFF', 2.2);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  /**
+   * Cartoon-parody Vice City "Pizzina" NPC slice character.
+   */
+  function drawPizzinaNpc(ctx, x, y, opts = {}) {
+    const {
+      scale = 1,
+      pose = 'ground', // sit-car | tumble | ground | stand | walk
+      mood = 'shocked', // smug | shocked | annoyed
+      ketchup = 0,
+      flipX = false,
+      rot = 0,
+      t = 0,
+      walkPhase = 0
+    } = opts;
+
+    if (pose !== 'sit-car') {
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      ctx.beginPath();
+      const shadowOffsetY = pose === 'ground' ? 28 * scale : 72 * scale;
+      const shadowRx = pose === 'ground' ? 60 * scale : 36 * scale;
+      ctx.ellipse(x, y + shadowOffsetY, shadowRx, 9 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.scale((flipX ? -1 : 1) * scale, scale);
+
+    const drawHeelBoot = (bx, by, tilt = 0) => {
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(tilt);
+      // Tall glam pink boot
+      ctx.beginPath();
+      ctx.moveTo(-7, -10);
+      ctx.lineTo(7, -10);
+      ctx.lineTo(13, 6);
+      ctx.lineTo(-10, 6);
+      ctx.closePath();
+      strokeAndFill(ctx, '#FF4FA3', 3);
+      // Stiletto heel
+      ctx.beginPath();
+      ctx.moveTo(-8, 6);
+      ctx.lineTo(-10, 12);
+      ctx.lineTo(-5, 12);
+      ctx.lineTo(-4, 6);
+      ctx.closePath();
+      strokeAndFill(ctx, '#FFD670', 2);
+      ctx.restore();
+    };
+
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 4.8;
+    ctx.lineCap = 'round';
+
+    // Legs
+    if (pose === 'ground') {
+      ctx.beginPath();
+      ctx.moveTo(-14, 38);
+      ctx.lineTo(-34, 62);
+      ctx.moveTo(14, 38);
+      ctx.lineTo(36, 58);
+      ctx.stroke();
+      drawHeelBoot(-36, 62, -0.45);
+      drawHeelBoot(38, 60, 0.38);
+    } else if (pose === 'tumble') {
+      const flail = Math.sin(t * 20) * 14;
+      ctx.beginPath();
+      ctx.moveTo(-13, 38);
+      ctx.lineTo(-24, 64 + flail * 0.4);
+      ctx.moveTo(13, 38);
+      ctx.lineTo(24, 62 - flail * 0.4);
+      ctx.stroke();
+      drawHeelBoot(-24, 66 + flail * 0.4, -0.35);
+      drawHeelBoot(24, 64 - flail * 0.4, 0.35);
+    } else if (pose === 'stand') {
+      ctx.beginPath();
+      ctx.moveTo(-13, 38);
+      ctx.lineTo(-15, 64);
+      ctx.moveTo(13, 38);
+      ctx.lineTo(15, 64);
+      ctx.stroke();
+      drawHeelBoot(-15, 64);
+      drawHeelBoot(15, 64);
+    } else if (pose === 'walk') {
+      const step = Math.sin(walkPhase) * 15;
+      const liftL = Math.max(0, Math.cos(walkPhase)) * 10;
+      const liftR = Math.max(0, -Math.cos(walkPhase)) * 10;
+      ctx.beginPath();
+      ctx.moveTo(-12, 38);
+      ctx.lineTo(-12 + step, 64 - liftL);
+      ctx.moveTo(12, 38);
+      ctx.lineTo(12 - step, 64 - liftR);
+      ctx.stroke();
+      drawHeelBoot(-12 + step, 64 - liftL, -liftL * 0.03);
+      drawHeelBoot(12 - step, 64 - liftR, -liftR * 0.03);
+    }
+
+    // Back wavy blonde-magenta wig behind crust
+    ctx.beginPath();
+    ctx.ellipse(-34, -22, 18, 28, 0.2, 0, Math.PI * 2);
+    strokeAndFill(ctx, '#FFE074', 4);
+    ctx.beginPath();
+    ctx.ellipse(34, -22, 18, 28, -0.2, 0, Math.PI * 2);
+    strokeAndFill(ctx, '#FFE074', 4);
+
+    // Arms + tiny gold handbag
+    let lhX = -46;
+    let lhY = 10;
+    let rhX = 46;
+    let rhY = 10;
+    if (pose === 'tumble') {
+      lhX = -58;
+      lhY = -20 + Math.sin(t * 22) * 10;
+      rhX = 58;
+      rhY = -22 - Math.sin(t * 22) * 10;
+    } else if (pose === 'ground') {
+      lhX = -46;
+      lhY = 26;
+      rhX = 50;
+      rhY = -4 + Math.sin(t * 10) * 5;
+    } else if (pose === 'stand') {
+      lhX = -38;
+      lhY = 20;
+      rhX = 56;
+      rhY = -8 + Math.sin(t * 14) * 3;
+    } else if (pose === 'walk') {
+      const swing = Math.sin(walkPhase) * 12;
+      lhX = -44 - swing;
+      lhY = 14;
+      rhX = 44 + swing;
+      rhY = 12;
+    }
+
+    if (pose !== 'sit-car') {
+      [
+        [-28, 8, lhX, lhY],
+        [28, 8, rhX, rhY]
+      ].forEach(([sx, sy, ex, ey]) => {
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.quadraticCurveTo((sx + ex) * 0.5, (sy + ey) * 0.5 + 8, ex, ey);
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 4.6;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(ex, ey, 8, 0, Math.PI * 2);
+        strokeAndFill(ctx, '#FFF4E2', 3);
+      });
+
+      // Tiny gold handbag on left arm
+      if (pose === 'walk' || pose === 'stand' || pose === 'ground') {
+        const bagX = pose === 'ground' ? -54 : lhX;
+        const bagY = pose === 'ground' ? 38 : lhY + 12;
+        roundRectPath(ctx, bagX - 11, bagY - 7, 22, 16, 4);
+        strokeAndFill(ctx, PALETTE.gold, 2.8);
+        ctx.beginPath();
+        ctx.arc(bagX, bagY - 7, 6, Math.PI, 0);
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+    }
+
+    // Pizza slice body
+    ctx.beginPath();
+    ctx.moveTo(-45, -42);
+    ctx.quadraticCurveTo(0, -54, 45, -42);
+    ctx.quadraticCurveTo(30, 8, 5, 42);
+    ctx.quadraticCurveTo(0, 48, -5, 42);
+    ctx.quadraticCurveTo(-30, 8, -45, -42);
+    ctx.closePath();
+    strokeAndFill(ctx, PALETTE.cheese, 4.5);
+
+    // Glam neon-magenta mini dress band on lower slice
+    ctx.beginPath();
+    ctx.moveTo(-24, 14);
+    ctx.quadraticCurveTo(0, 18, 24, 14);
+    ctx.quadraticCurveTo(15, 34, 5, 42);
+    ctx.quadraticCurveTo(0, 47, -5, 42);
+    ctx.quadraticCurveTo(-15, 34, -24, 14);
+    ctx.closePath();
+    strokeAndFill(ctx, '#FF4FA3', 3);
+
+    // Gold chain necklace
+    ctx.beginPath();
+    ctx.moveTo(-22, 8);
+    ctx.quadraticCurveTo(0, 18, 22, 8);
+    ctx.strokeStyle = PALETTE.gold;
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+
+    // Crust + wavy top hair swoop + hot-pink bow
+    ctx.beginPath();
+    ctx.moveTo(-50, -42);
+    ctx.quadraticCurveTo(0, -61, 50, -42);
+    ctx.quadraticCurveTo(53, -32, 44, -30);
+    ctx.quadraticCurveTo(0, -43, -44, -30);
+    ctx.quadraticCurveTo(-53, -32, -50, -42);
+    ctx.closePath();
+    strokeAndFill(ctx, PALETTE.crust, 4.2);
+
+    // Glam hair bangs
+    ctx.beginPath();
+    ctx.moveTo(-44, -42);
+    ctx.quadraticCurveTo(-18, -68, 8, -54);
+    ctx.quadraticCurveTo(30, -66, 46, -40);
+    ctx.quadraticCurveTo(18, -48, 0, -40);
+    ctx.quadraticCurveTo(-22, -48, -44, -42);
+    ctx.closePath();
+    strokeAndFill(ctx, '#FFE074', 3.2);
+
+    // Pink bow on hair
+    ctx.save();
+    ctx.translate(28, -54);
+    ctx.rotate(0.28);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-12, -8);
+    ctx.lineTo(-10, 8);
+    ctx.closePath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(12, -8);
+    ctx.lineTo(10, 8);
+    ctx.closePath();
+    strokeAndFill(ctx, '#FF4FA3', 2.5);
+    ctx.beginPath();
+    ctx.arc(0, 0, 4, 0, Math.PI * 2);
+    strokeAndFill(ctx, PALETTE.gold, 2);
+    ctx.restore();
+
+    // Cat-eye pink sunglasses (tilted slightly askew if splashed with ketchup!)
+    ctx.save();
+    ctx.translate(0, -14);
+    if (ketchup > 0.2) ctx.rotate(-0.12);
+    ctx.fillStyle = '#FF4FA3';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-29, -8);
+    ctx.lineTo(-4, -5);
+    ctx.quadraticCurveTo(-7, 8, -17, 8);
+    ctx.quadraticCurveTo(-27, 8, -29, -8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(29, -8);
+    ctx.lineTo(4, -5);
+    ctx.quadraticCurveTo(7, 8, 17, 8);
+    ctx.quadraticCurveTo(27, 8, 29, -8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(-4, -4);
+    ctx.lineTo(4, -4);
+    ctx.stroke();
+    ctx.restore();
+
+    // Ruby lipstick mouth + beauty mark
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.arc(20, 0, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (mood === 'shocked') {
+      ctx.beginPath();
+      ctx.ellipse(0, 8, 7, 9, 0, 0, Math.PI * 2);
+      strokeAndFill(ctx, '#E11D48', 3);
+    } else if (mood === 'annoyed') {
+      ctx.beginPath();
+      ctx.moveTo(-9, 10);
+      ctx.quadraticCurveTo(0, 5, 9, 10);
+      ctx.strokeStyle = '#E11D48';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(0, 5, 8, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.strokeStyle = '#E11D48';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
+
+    // Hilarious bright-red ketchup drips covering her slice when splashed!
+    if (ketchup > 0.05) {
+      ctx.save();
+      ctx.globalAlpha = clamp(ketchup, 0, 1);
+      [
+        { kx: -20, ky: -26, r: 9, drip: 20 },
+        { kx: 16, ky: -4, r: 11, drip: 24 },
+        { kx: -6, ky: 22, r: 12, drip: 14 }
+      ].forEach((kb) => {
+        ctx.beginPath();
+        ctx.arc(kb.kx, kb.ky, kb.r, 0, Math.PI * 2);
+        strokeAndFill(ctx, '#E11D2E', 2);
+        roundRectPath(ctx, kb.kx - 3.5, kb.ky, 7, kb.drip, 3.5);
+        ctx.fillStyle = '#E11D2E';
+        ctx.fill();
+      });
+      ctx.fillStyle = '#FF7B7B';
+      ctx.beginPath();
+      ctx.arc(14, -6, 3, 0, Math.PI * 2);
+      ctx.arc(-22, -28, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  /**
+   * Vice-City style luxury convertible sports car with "GTA VI" branding and hinged door.
+   */
+  function drawGtaSportsCar(ctx, x, y, opts = {}) {
+    const {
+      scale = 1,
+      doorOpen = 0,
+      wheelSpin = 0,
+      bounce = 0,
+      label = 'GTA VI',
+      renderOccupants = null
+    } = opts;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+    ctx.beginPath();
+    ctx.ellipse(0, 3, 124, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.translate(0, bounce);
+
+    // Rear spoiler wing
+    ctx.beginPath();
+    ctx.moveTo(-104, -50);
+    ctx.lineTo(-116, -68);
+    ctx.lineTo(-96, -68);
+    ctx.lineTo(-88, -50);
+    ctx.closePath();
+    strokeAndFill(ctx, '#281042', 3.5);
+    roundRectPath(ctx, -124, -74, 34, 8, 3);
+    strokeAndFill(ctx, '#FF4FA3', 3);
+
+    // Open convertible interior backrest & headrests (behind passengers)
+    roundRectPath(ctx, -64, -56, 108, 26, 8);
+    strokeAndFill(ctx, '#1B112B', 3.5);
+    roundRectPath(ctx, -46, -66, 22, 16, 6);
+    strokeAndFill(ctx, '#FF4FA3', 3);
+    roundRectPath(ctx, -4, -66, 22, 16, 6);
+    strokeAndFill(ctx, '#FF4FA3', 3);
+
+    // Render seated Pizzino & Pizzina inside the cockpit
+    if (typeof renderOccupants === 'function') {
+      ctx.save();
+      renderOccupants(ctx);
+      ctx.restore();
+    }
+
+    // Sculpted luxury supercar body (deep metallic plum -> Vice City violet)
+    const bodyGrad = ctx.createLinearGradient(-115, -54, 120, -14);
+    bodyGrad.addColorStop(0, '#461573');
+    bodyGrad.addColorStop(0.55, '#7623A8');
+    bodyGrad.addColorStop(1, '#2D104F');
+
+    ctx.beginPath();
+    ctx.moveTo(-116, -22);
+    ctx.lineTo(-112, -48);
+    ctx.lineTo(-56, -50);
+    ctx.lineTo(-48, -36);
+    ctx.lineTo(34, -36);
+    ctx.lineTo(44, -52);
+    ctx.quadraticCurveTo(96, -50, 122, -32);
+    ctx.lineTo(124, -18);
+    ctx.lineTo(-116, -18);
+    ctx.closePath();
+    strokeAndFill(ctx, bodyGrad, 4);
+
+    // Neon Vice-City pink & gold side racing stripe
+    ctx.fillStyle = '#FF4FA3';
+    ctx.fillRect(-108, -30, 222, 5);
+    ctx.fillStyle = PALETTE.gold;
+    ctx.fillRect(-108, -25, 222, 2.5);
+
+    // Raked tinted windshield
+    ctx.beginPath();
+    ctx.moveTo(26, -80);
+    ctx.lineTo(36, -80);
+    ctx.lineTo(54, -48);
+    ctx.lineTo(40, -48);
+    ctx.closePath();
+    strokeAndFill(ctx, '#8CEEFF', 3.2);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(32, -74);
+    ctx.lineTo(44, -53);
+    ctx.stroke();
+
+    // Glowing front LED headlight + rear taillight
+    ctx.beginPath();
+    ctx.moveTo(106, -37);
+    ctx.lineTo(120, -34);
+    ctx.lineTo(118, -28);
+    ctx.lineTo(104, -30);
+    ctx.closePath();
+    strokeAndFill(ctx, '#FFF4A3', 2.2);
+
+    roundRectPath(ctx, -115, -42, 10, 9, 3);
+    strokeAndFill(ctx, '#FF2E4C', 2.2);
+
+    // Hinged scissor/swing luxury door (pivots upward & outward when doorOpen > 0)
+    ctx.save();
+    ctx.translate(32, -38);
+    ctx.rotate(-doorOpen * 0.92);
+    roundRectPath(ctx, -74, -2, 74, 24, 6);
+    strokeAndFill(ctx, '#6D209B', 3.5);
+    // Bold "GTA VI" logo badge right on the luxury car door!
+    roundRectPath(ctx, -64, 2, 54, 16, 4);
+    strokeAndFill(ctx, '#130A22', 2.2);
+    ctx.fillStyle = '#FF69B4';
+    ctx.font = '900 13px "Barlow Condensed", "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, -37, 10.5);
+    ctx.fillStyle = PALETTE.gold;
+    ctx.fillText(label, -37.8, 9.8);
+    ctx.restore();
+
+    // Front luxury license plate with "GTA VI"
+    roundRectPath(ctx, 64, -43, 38, 13, 3);
+    strokeAndFill(ctx, '#130A22', 2.2);
+    ctx.fillStyle = PALETTE.gold;
+    ctx.font = '900 10px "Barlow Condensed", "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, 83, -36);
+
+    // Twin alloy sports wheels
+    [-70, 74].forEach((wx) => {
+      ctx.save();
+      ctx.translate(wx, -18);
+      ctx.beginPath();
+      ctx.arc(0, 0, 19, 0, Math.PI * 2);
+      strokeAndFill(ctx, '#161322', 3.5);
+      ctx.beginPath();
+      ctx.arc(0, 0, 11.5, 0, Math.PI * 2);
+      strokeAndFill(ctx, '#DCE6F5', 2.5);
+      ctx.rotate(wheelSpin);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.4;
+      for (let sp = 0; sp < 5; sp++) {
+        const ang = (sp * Math.PI * 2) / 5;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(ang) * 10, Math.sin(ang) * 10);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
+      strokeAndFill(ctx, PALETTE.gold, 1.8);
+      ctx.restore();
+    });
+
+    ctx.restore();
+  }
+
+  /**
+   * GTA-style Wanted Stars HUD (supports pulsing red/blue siren and 3 -> 1 star drop).
+   */
+  function drawWantedStarsHud(ctx, x, y, opts = {}) {
+    const {
+      scale = 1,
+      stars = 0,
+      maxStars = 5,
+      siren = false,
+      statusText = '',
+      calm = false,
+      alpha = 1,
+      t = 0
+    } = opts;
+    if (alpha <= 0.01) return;
+
+    ctx.save();
+    ctx.globalAlpha = clamp(alpha, 0, 1);
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    const sirenRed = siren && Math.sin(t * 16) >= 0;
+    const borderColor = siren
+      ? (sirenRed ? '#FF3B4E' : '#3B82F6')
+      : calm
+        ? PALETTE.cyan
+        : PALETTE.gold;
+
+    // Outer siren glow when active
+    if (siren) {
+      ctx.save();
+      ctx.fillStyle = sirenRed ? 'rgba(255, 59, 78, 0.28)' : 'rgba(59, 130, 246, 0.28)';
+      roundRectPath(ctx, -124, -28, 248, statusText ? 68 : 48, 16);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    roundRectPath(ctx, -116, -22, 232, statusText ? 56 : 38, 12);
+    ctx.fillStyle = 'rgba(13, 10, 24, 0.92)';
+    ctx.fill();
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = siren ? borderColor : calm ? PALETTE.cyan : PALETTE.gold;
+    ctx.font = '900 13px "Barlow Condensed", "Segoe UI", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('WANTED', -102, -3);
+
+    for (let i = 0; i < maxStars; i++) {
+      const sx = -30 + i * 31;
+      const active = i < stars;
+      const pulse = active && siren ? 1 + Math.abs(Math.sin(t * 12 + i)) * 0.14 : 1;
+      ctx.save();
+      ctx.translate(sx, -3);
+      ctx.scale(pulse, pulse);
+      drawStar(
+        ctx,
+        0,
+        0,
+        5,
+        12,
+        5.5,
+        active ? PALETTE.gold : 'rgba(255, 255, 255, 0.14)',
+        active ? 2.4 : 1.5
+      );
+      ctx.restore();
+    }
+
+    if (statusText) {
+      ctx.fillStyle = calm ? PALETTE.cyan : '#FFFFFF';
+      ctx.font = '800 12px "Barlow Condensed", "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(statusText, 0, 21);
+    }
+
+    ctx.restore();
+  }
+
   function findTimedEntry(list, timeSec) {
     for (let i = 0; i < list.length; i++) {
       const item = list[i];
@@ -2094,6 +2750,10 @@
     drawCaptionBar,
     drawEmptyPizzaBox,
     drawConfetti,
+    drawKetchupSplat,
+    drawPizzinaNpc,
+    drawGtaSportsCar,
+    drawWantedStarsHud,
     CartoonClipPlayer
   };
 })();

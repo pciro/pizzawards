@@ -126,6 +126,8 @@ const dom = {
   outroGotyCard: document.getElementById('outroGotyCard'),
   outroGotyWinnerName: document.getElementById('outroGotyWinnerName'),
   outroGotyWinnerVotes: document.getElementById('outroGotyWinnerVotes'),
+  outroPodium: document.getElementById('outroPodium'),
+  outroPodiumGrid: document.getElementById('outroPodiumGrid'),
   outroParticlesCanvas: document.getElementById('outroParticlesCanvas'),
   outroClipCanvas: document.getElementById('outroClipCanvas'),
   outroClipSceneBadge: document.getElementById('outroClipSceneBadge'),
@@ -206,6 +208,185 @@ function isGotyCategory(category) {
 function isGotyRevealed() {
   const goty = getGotyCategory();
   return Boolean(goty && state.revealedIds.has(goty.id));
+}
+
+function normalizeAwardTitle(winner, category) {
+  if (typeof winner !== 'string') return '';
+  const trimmed = winner.trim();
+  if (!trimmed || trimmed.toLowerCase() === 'da annunciare') return '';
+  if (category?.id === 'best-performance') {
+    const parts = trimmed.split(/\s+[–—]\s+/);
+    if (parts.length > 1) {
+      return parts[parts.length - 1].trim();
+    }
+  }
+  return trimmed;
+}
+
+function formatAwardsCount(count) {
+  return count === 1 ? '1 PREMIO' : `${count} PREMI`;
+}
+
+function buildOutroPodiumSlots(categories) {
+  const tally = new Map();
+  (categories || []).forEach((cat) => {
+    const title = normalizeAwardTitle(cat.winner, cat);
+    if (!title) return;
+    const key = title.toLowerCase();
+    const votes = typeof cat.votes === 'number' && !Number.isNaN(cat.votes) ? cat.votes : 0;
+    const share =
+      typeof cat.totalVotes === 'number' && cat.totalVotes > 0 ? votes / cat.totalVotes : 0;
+    const existing = tally.get(key) || {
+      title,
+      awards: 0,
+      totalVotes: 0,
+      totalShare: 0,
+      hasGoty: false,
+      categoryLabels: []
+    };
+    if (cat.id !== 'best-performance') {
+      existing.title = title;
+    }
+    existing.awards += 1;
+    existing.totalVotes += votes;
+    existing.totalShare += share;
+    if (isGotyCategory(cat)) {
+      existing.hasGoty = true;
+    }
+    if (cat.categoryIt) {
+      existing.categoryLabels.push(cat.categoryIt);
+    }
+    tally.set(key, existing);
+  });
+
+  const sorted = [...tally.values()].sort((a, b) => {
+    if (b.awards !== a.awards) return b.awards - a.awards;
+    if (b.hasGoty !== a.hasGoty) return Number(b.hasGoty) - Number(a.hasGoty);
+    if (b.totalVotes !== a.totalVotes) return b.totalVotes - a.totalVotes;
+    if (b.totalShare !== a.totalShare) return b.totalShare - a.totalShare;
+    return a.title.localeCompare(b.title, 'it');
+  });
+
+  if (sorted.length === 0) return [];
+
+  const slots = [];
+  let cursor = 0;
+  let rank = 1;
+  while (cursor < sorted.length && slots.length < 3) {
+    const anchor = sorted[cursor];
+    const group = [anchor];
+    let next = cursor + 1;
+    while (
+      next < sorted.length &&
+      sorted[next].awards === anchor.awards &&
+      sorted[next].hasGoty === anchor.hasGoty &&
+      sorted[next].totalVotes === anchor.totalVotes
+    ) {
+      group.push(sorted[next]);
+      next += 1;
+    }
+    slots.push({
+      rank,
+      items: group,
+      awards: anchor.awards,
+      totalVotes: anchor.totalVotes
+    });
+    rank += group.length;
+    cursor = next;
+  }
+
+  return slots;
+}
+
+function renderOutroPodium() {
+  if (!dom.outroPodium || !dom.outroPodiumGrid) return;
+  const slots = buildOutroPodiumSlots(state.categories);
+  if (slots.length === 0) {
+    dom.outroPodium.hidden = true;
+    dom.outroPodiumGrid.replaceChildren();
+    return;
+  }
+
+  const fragment = document.createDocumentFragment();
+  slots.forEach((slot, idx) => {
+    const slotEl = document.createElement('div');
+    slotEl.className = `outro-podium__slot outro-podium__slot--${idx + 1}`;
+    if (slot.items.length > 1) {
+      slotEl.classList.add('is-tied');
+    }
+
+    slotEl.title = slot.items
+      .map((item) => `${item.title}: ${item.categoryLabels.join(', ')}`)
+      .join(' | ');
+
+    const card = document.createElement('div');
+    card.className = 'outro-podium__card';
+
+    const rankRow = document.createElement('div');
+    rankRow.className = 'outro-podium__rank-row';
+
+    const rankBadge = document.createElement('span');
+    rankBadge.className = 'outro-podium__rank';
+    rankBadge.textContent = `${slot.rank}°`;
+    rankRow.appendChild(rankBadge);
+
+    if (slot.items.length > 1) {
+      const tieBadge = document.createElement('span');
+      tieBadge.className = 'outro-podium__tie';
+      tieBadge.textContent = 'EX AEQUO';
+      rankRow.appendChild(tieBadge);
+    }
+
+    card.appendChild(rankRow);
+
+    const titlesWrap = document.createElement('div');
+    titlesWrap.className = 'outro-podium__titles';
+    const visibleItems = slot.items.slice(0, 3);
+    visibleItems.forEach((item) => {
+      const nameEl = document.createElement('strong');
+      nameEl.className = 'outro-podium__name';
+      nameEl.textContent = item.title;
+      titlesWrap.appendChild(nameEl);
+    });
+    if (slot.items.length > visibleItems.length) {
+      const extraEl = document.createElement('span');
+      extraEl.className = 'outro-podium__more';
+      extraEl.textContent = `+ altri ${slot.items.length - visibleItems.length}`;
+      titlesWrap.appendChild(extraEl);
+    }
+    card.appendChild(titlesWrap);
+
+    const meta = document.createElement('div');
+    meta.className = 'outro-podium__meta';
+
+    const awardsEl = document.createElement('span');
+    awardsEl.className = 'outro-podium__awards';
+    awardsEl.textContent = formatAwardsCount(slot.awards);
+    meta.appendChild(awardsEl);
+
+    if (slot.totalVotes > 0) {
+      const votesEl = document.createElement('span');
+      votesEl.className = 'outro-podium__votes';
+      votesEl.textContent = slot.awards > 1 ? `${slot.totalVotes} voti tot.` : `${slot.totalVotes} voti`;
+      meta.appendChild(votesEl);
+    }
+
+    card.appendChild(meta);
+
+    const step = document.createElement('div');
+    step.className = 'outro-podium__step';
+    step.setAttribute('aria-hidden', 'true');
+    const stepNum = document.createElement('span');
+    stepNum.textContent = String(slot.rank);
+    step.appendChild(stepNum);
+
+    slotEl.appendChild(card);
+    slotEl.appendChild(step);
+    fragment.appendChild(slotEl);
+  });
+
+  dom.outroPodiumGrid.replaceChildren(fragment);
+  dom.outroPodium.hidden = false;
 }
 
 function getRevealedCount() {
@@ -1129,6 +1310,8 @@ function openOutroCurtain() {
       dom.outroGotyCard.hidden = true;
     }
   }
+
+  renderOutroPodium();
 
   state.isOutroOpen = true;
   if (dom.outroOverlay) {
