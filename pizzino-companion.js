@@ -1,8 +1,8 @@
 /**
- * PizzArcade Awards 2026 — Interactive Walking "Pizzino" Show Companion
- * Follows the central show live, walks naturally across the viewport, reacts to
- * card suspense/winner reveals, performs autonomous idle antics, and supports
- * touch-first grab & drag with funny reactions when moved out of the way.
+ * PizzArcade Awards 2026 — Automated Digital Presenter & Post-Show "Pizzino"
+ * Replaces Ciro in the post-event digital edition: introduces the show,
+ * walks from square to square revealing all 19 winners with tailored reactions,
+ * sings "RUBA TUTTO GTAAAA" for GOTY, bids farewell, and performs the Outro sketches.
  */
 (() => {
   'use strict';
@@ -29,53 +29,6 @@
     drawWantedStarsHud
   } = kit;
 
-  const CARRY_FLAVORS = ['help', 'struggle', 'resigned'];
-
-  const CARRY_QUIPS = {
-    help: [
-      'AIUTOOO!!',
-      'METTIMI GIÙÙÙ!',
-      'STO VOLANDOOO!',
-      'NON SONO DA MANGIARE!',
-      'SOCCORSO PIZZA!!'
-    ],
-    struggle: [
-      'EHI! GIÙ LE MANI!',
-      'MI DIMENOOO!',
-      'LASCIAMI LA CROSTA!',
-      'NON MI SPOSTARE!',
-      'FETTA RIBELLE!!'
-    ],
-    resigned: [
-      'Vabbè... spostami pure...',
-      'Ok, ho capito, do fastidio...',
-      'Mi rassegno...',
-      'Addio bel posticino...',
-      'Sigh... sempre io...'
-    ],
-    dizzy: [
-      'WOOAAAH! BASTAAA!',
-      'GIRA TUTTOOO!',
-      'MAL DI PIZZAAA!'
-    ]
-  };
-
-  const DROP_QUIPS = {
-    help: ['PFUI! SALVO!', 'SONO ATTERRATO!', 'CHE SPAVENTO!'],
-    struggle: ['CE L\'HO FATTA!', 'COSÌ IMPARI!', 'LIBERO!!'],
-    resigned: ['Eccomi qui, buono...', 'Qui non do fastidio, giuro.', 'Almeno è comodo...'],
-    dizzy: ['Fermi tutti... gira ancora...', 'Tutto a posto? Ok!']
-  };
-
-  const POKE_QUIPS = [
-    'EHI! SOLLETICO!',
-    'CIAO CAPO!',
-    'OCCHIO AL PEPERONI!',
-    'FORZA COMMUNITY!',
-    'TAP TAP! 🍕',
-    'SONO CARICO!'
-  ];
-
   const SUSPENSE_HOP_QUIPS = [
     'RULLO DI TAMBURI...',
     'OCCHIOOO!',
@@ -84,36 +37,6 @@
     'SUSPENSE!!',
     'CI SIAMO QUASI!'
   ];
-
-  const IDLE_COSPLAYS = [
-    { costume: 'link', mood: 'hype', pose: 'point', text: 'Hyah! Modalità Link!' },
-    { costume: 'shinobi', mood: 'cool', pose: 'idle', text: 'Pizza Ninja!' },
-    { costume: 'racer', mood: 'cool', pose: 'dance', text: 'A tavoletta!' },
-    { costume: 'wolverine', mood: 'hype', pose: 'jump', text: 'SNIKT! Che grinta!' },
-    { costume: 'angel', mood: 'love', pose: 'wave', text: 'Fetta santa oggi!' },
-    { costume: 'spy', mood: 'cool', pose: 'idle', text: 'Agente 00-Mozzarella.' }
-  ];
-
-  const IDLE_CHILL_QUIPS = [
-    'Scegli una categoria!',
-    'Io tifo per tutti!',
-    'Mmm... ho fame. Aspetta!',
-    'Niente ananas sulla pizza!',
-    'Chi prenderà il GOTY?',
-    'Faccio due passi...'
-  ];
-
-  const MATTA_SPAZIALE_QUIPS = [
-    "SCANDALO!! DOV'È MATTA SPAZIALE?! NON È CANDIDATO!! 🃏👽",
-    'MA COME?! IL MIO GIOCO PREFERITO MATTA SPAZIALE IGNORATO!! 📢',
-    "MATTARELLA A 7 E MEZZO CONTRO L'ALIENO MERITAVA IL GOTY!! 😤",
-    "BOICOTTO!! TEAM PIZZA DERUBATO!! DOV'È MATTA SPAZIALE?! 🤬",
-    'ZERO NOMINATION PER MATTA SPAZIALE?! GIURIA VENDUTA!! 📢',
-    "MATTA SPAZIALE ESISTE DAVVERO E SPACCA! PERCHÉ NON C'È?! 🃏",
-    'ALMENO BEST INDIE A MATTA SPAZIALE!! 7 E MEZZO SPAZIALE!! 👽'
-  ];
-
-  const MATTA_SPAZIALE_BURSTS = ['SCANDALO!', 'PROTESTA!', 'MATTA 7½!', 'BOICOTTO!'];
 
   const OUTRO_SONG_COMMENTS = [
     {
@@ -160,7 +83,7 @@
       t1: 165.0,
       lines: [
         'Dai Geoff, facci vedere i trailer!',
-        'Ci vediamo l\'anno prossimo! 🍕',
+        "Ci vediamo l'anno prossimo! 🍕",
         'Grazie a tutti, show pazzesco!'
       ]
     }
@@ -190,49 +113,148 @@
     { speaker: 3, bg: PALETTE.cyan, text: 'Ecco la birra! Alla salute dei zero lettori ahah! 🍺', mood: 'laugh', pose: 'sit', beerFor: 2, duration: 4000 }
   ];
 
-  const CATEGORY_SPECIAL_REACTIONS = {
-    'best-ongoing': {
-      pose: 'struggle',
-      mood: 'struggle',
-      bg: PALETTE.coral,
-      text: 'giuria di Me**a',
-      noBurst: true
-    },
-    'best-art-direction': {
-      pose: 'jump',
-      mood: 'shocked',
-      bg: PALETTE.coral,
-      text: 'ma che gusti di $&@£$! che avete',
-      noBurst: true
-    },
-    'best-adaptation': {
+  const CATEGORY_PRESENTER_REACTIONS = {
+    'best-adaptation': (w) => ({
       pose: 'idle',
       mood: 'resigned',
       bg: '#E8E3F5',
-      text: 'Srsly?',
-      noBurst: true
-    },
-    'best-multiplayer': {
+      text: `Vince ${w}! ...Srsly?`
+    }),
+    'best-ongoing': (w) => ({
+      pose: 'struggle',
+      mood: 'struggle',
+      bg: PALETTE.coral,
+      text: `Vince ${w}! Giuria di Me**a!`
+    }),
+    'best-multiplayer': (w) => ({
       pose: 'sit',
       mood: 'resigned',
       bg: '#E8E3F5',
-      text: 'LoL vabè',
-      noBurst: true
-    },
-    'best-narrative': {
+      text: `Vince ${w}! LoL vabè...`
+    }),
+    'best-sports-racing': (w) => ({
+      costume: 'racer',
+      pose: 'dance',
+      mood: 'cool',
+      bg: PALETTE.cyan,
+      text: `Vince ${w}! A TAVOLETTA!!`
+    }),
+    'best-sim-strategy': (w) => ({
+      costume: 'host',
+      pose: 'point',
+      mood: 'happy',
+      bg: PALETTE.cyan,
+      text: `Vince ${w}! Mossa strategica!`
+    }),
+    'best-family': (w) => ({
+      costume: 'host',
+      pose: 'wave',
+      mood: 'love',
+      bg: PALETTE.cyan,
+      text: `Vince ${w}! Tutti sul divano!`
+    }),
+    'best-fighting': (w) => ({
+      costume: 'wolverine',
+      pose: 'jump',
+      mood: 'hype',
+      bg: PALETTE.gold,
+      jump: true,
+      text: `Vince ${w}! BOTTE DA ORBI!!`
+    }),
+    'best-rpg': (w) => ({
+      costume: 'link',
+      pose: 'dance',
+      mood: 'love',
+      bg: PALETTE.cyan,
+      text: `Vince ${w}! Che capolavoro!`
+    }),
+    'best-action-adventure': (w) => ({
+      costume: 'shinobi',
+      pose: 'jump',
+      mood: 'hype',
+      bg: PALETTE.gold,
+      jump: true,
+      text: `Vince ${w}! Prima statuetta!`
+    }),
+    'best-action': (w) => ({
+      costume: 'shinobi',
+      pose: 'jump',
+      mood: 'hype',
+      bg: PALETTE.cyan,
+      jump: true,
+      text: `Vince ${w}! Colpo di katana!`
+    }),
+    'best-independent': (w) => ({
+      pose: 'tantrum',
+      prop: 'megaphone',
+      mood: 'angry',
+      bg: PALETTE.gold,
+      loud: true,
+      jump: true,
+      burstLabel: 'MATTA 7½!',
+      text: `Vince ${w}! ...Ma DOV'È MATTA SPAZIALE?! 🃏`
+    }),
+    'best-performance': (w) => ({
+      costume: 'host',
+      pose: 'wave',
+      mood: 'stars',
+      bg: PALETTE.cyan,
+      text: `Vince ${w}! Da applausi!`
+    }),
+    'best-audio-design': (w) => ({
+      costume: 'host',
+      pose: 'dance',
+      mood: 'sing',
+      notes: true,
+      bg: PALETTE.cyan,
+      text: `Vince ${w}! Che brividi in cuffia!`
+    }),
+    'best-score-music': (w) => ({
+      costume: 'host',
+      pose: 'dance',
+      mood: 'sing',
+      notes: true,
+      bg: PALETTE.gold,
+      text: `Vince ${w}! Alza la radio! ♪`
+    }),
+    'best-art-direction': (w) => ({
+      pose: 'jump',
+      mood: 'shocked',
+      bg: PALETTE.coral,
+      jump: true,
+      text: `Vince ${w}! Ma che gusti di $&@£$! che avete!`
+    }),
+    'best-narrative': (w) => ({
       pose: 'point',
       mood: 'cool',
       bg: PALETTE.gold,
-      text: 'sarebbe pure un bel gioco se avesse un gameplay',
-      noBurst: true
-    },
-    'most-anticipated': {
+      text: `Vince ${w}! Sarebbe pure un bel gioco se avesse un gameplay!`
+    }),
+    'most-anticipated': (w) => ({
       pose: 'wave',
       mood: 'hype',
       bg: PALETTE.cyan,
-      text: "ahah io lo sapevo, ho sbirciato dietro l'HTML",
-      noBurst: false
-    }
+      text: `Vince ${w}! Ahah io lo sapevo, ho sbirciato dietro l'HTML!`
+    }),
+    'best-game-direction': (w) => ({
+      costume: 'host',
+      pose: 'jump',
+      mood: 'stars',
+      bg: PALETTE.gold,
+      jump: true,
+      text: `Vince ${w}! Regia da manuale!`
+    }),
+    'game-of-the-year': (w) => ({
+      costume: 'diamond',
+      pose: 'dance',
+      mood: 'sing',
+      notes: true,
+      bg: PALETTE.gold,
+      loud: true,
+      jump: true,
+      burst: 32,
+      text: `VINCE ${w.toUpperCase()}!! ♪ RUBA TUTTO GTAAAA!! ♪`
+    })
   };
 
   function wrapBubbleText(ctx, text, maxLineW) {
@@ -263,80 +285,10 @@
     return candidate;
   }
 
-  function truncateLabel(text, maxLen = 18) {
+  function truncateLabel(text, maxLen = 22) {
     if (!text) return '';
     const clean = text.trim();
     return clean.length <= maxLen ? clean : `${clean.slice(0, maxLen - 1).trim()}…`;
-  }
-
-  function resolveCategoryFlavor(category) {
-    const id = (category?.id || '').toLowerCase();
-    const en = (category?.categoryEn || '').toLowerCase();
-
-    if (id === 'game-of-the-year' || category?.featured) {
-      return {
-        costume: 'host',
-        mood: 'stars',
-        pose: 'jump',
-        text: 'GIOCO DELL\'ANNO!!'
-      };
-    }
-    if (id.includes('audio') || id.includes('score') || id.includes('music') || en.includes('music')) {
-      return {
-        costume: 'host',
-        mood: 'sing',
-        pose: 'dance',
-        notes: true,
-        text: 'CHE COLONNA SONORA!'
-      };
-    }
-    if (id.includes('racing') || id.includes('sport') || en.includes('racing')) {
-      return {
-        costume: 'racer',
-        mood: 'cool',
-        pose: 'dance',
-        text: 'A TAVOLETTA!!'
-      };
-    }
-    if (id.includes('fighting') || id.includes('action')) {
-      const useWolverine = id.includes('fighting');
-      return {
-        costume: useWolverine ? 'wolverine' : 'shinobi',
-        mood: 'hype',
-        pose: 'jump',
-        text: useWolverine ? 'BOTTE DA ORBI!' : 'CHE BOMBA!!'
-      };
-    }
-    if (id.includes('rpg') || id.includes('indie') || id.includes('art') || id.includes('narrative')) {
-      return {
-        costume: id.includes('rpg') ? 'link' : 'none',
-        mood: 'love',
-        pose: 'dance',
-        text: id.includes('art') || id.includes('indie') ? 'ARTE PURA!' : 'CAPOLAVORO!'
-      };
-    }
-    if (id.includes('anticipated')) {
-      return {
-        costume: 'host',
-        mood: 'stars',
-        pose: 'jump',
-        text: 'LO VOGLIO SUBITO!'
-      };
-    }
-    if (id.includes('multiplayer') || id.includes('ongoing') || id.includes('player')) {
-      return {
-        costume: 'host',
-        mood: 'hype',
-        pose: 'wave',
-        text: 'COMMUNITY ON FIRE!'
-      };
-    }
-    return {
-      costume: 'host',
-      mood: 'hype',
-      pose: 'dance',
-      text: 'MERITATISSIMO!'
-    };
   }
 
   class PizzinoCompanion {
@@ -349,30 +301,13 @@
         typeof options.getOutroClipTime === 'function'
           ? options.getOutroClipTime
           : () => 0;
-      this.onProtestSfx =
-        typeof options.onProtestSfx === 'function' ? options.onProtestSfx : null;
-      this.onUnlockAudio =
-        typeof options.onUnlockAudio === 'function' ? options.onUnlockAudio : null;
 
       this.canvas = document.createElement('canvas');
       this.canvas.id = 'pizzinoCanvas';
       this.canvas.className = 'pizzino-stage';
       this.canvas.setAttribute('aria-hidden', 'true');
       this.canvas.hidden = true;
-
-      this.hitbox = document.createElement('button');
-      this.hitbox.type = 'button';
-      this.hitbox.id = 'pizzinoHitbox';
-      this.hitbox.className = 'pizzino-hitbox';
-      this.hitbox.hidden = true;
-      this.hitbox.setAttribute('draggable', 'false');
-      this.hitbox.setAttribute(
-        'aria-label',
-        'Pizzino, mascotte interattiva: tocca per farlo reagire o trascina per spostarlo'
-      );
-      this.hitbox.title = 'Trascinami via se do fastidio!';
-
-      document.body.append(this.canvas, this.hitbox);
+      document.body.appendChild(this.canvas);
       this.ctx = this.canvas.getContext('2d');
 
       this.viewportW = window.innerWidth || 1024;
@@ -380,7 +315,6 @@
       this.dpr = 1;
 
       this.isVisible = false;
-      this.isModalOpen = false;
       this.inOutro = false;
       this.walkPose = 'walk';
       this.outroStepCount = 0;
@@ -388,13 +322,15 @@
       this.lastTs = null;
       this.elapsed = 0;
 
-      // Continuous spatial & motion state (prevents popping)
+      // Continuous spatial & motion state
       this.x = -80;
       this.y = this.getDefaultFloorY();
       this.vx = 0;
       this.vy = 0;
       this.targetX = null;
       this.targetY = null;
+      this.targetResolver = null;
+      this.walkSpeed = 220;
       this.flipX = false;
       this.walkPhase = 0;
       this.lastStepIndex = 0;
@@ -402,11 +338,11 @@
       this.squash = 0;
       this.airHeight = 0;
       this.airVy = 0;
-      this.dangleSwing = 0;
       this.onArriveCallback = null;
+      this.walkSafetyTimer = null;
 
       // Expression & reaction state
-      this.mode = 'idle'; // idle | walk | grabbed | dropping | suspense | celebrate | tantrum | sleep
+      this.mode = 'idle'; // idle | walk | suspense | celebrate | tantrum
       this.pose = 'idle';
       this.mood = 'happy';
       this.diamondUnlocked = false;
@@ -416,15 +352,12 @@
       this.showNotes = false;
       this.reactionUntil = 0;
       this.lastQuip = '';
-      this.lastMattaQuip = '';
-      this.hasDoneFirstMattaTantrum = false;
-      this.nextMattaTantrumEligibleAt = performance.now() + 12000;
-      this.modalClosesSinceTantrum = 0;
+      this.tantrumBurst = null;
       this.nextTantrumStompAt = 0;
       this.nextTantrumParticleAt = 0;
-      this.tantrumBurst = null;
       this.reactedOutroMattaSlot = false;
       this.outroEnteredAt = 0;
+      this.nextOutroActionAt = 0;
       this.sofa = this.createEmptySofaState();
       this.gtaOutro = this.createEmptyGtaOutroState();
 
@@ -437,38 +370,16 @@
         loud: false
       };
 
-      // Drag & touch state
-      this.drag = null;
-      this.carryDeck = [];
-      this.lastCarryFlavor = null;
-      this.lastUserParkedAt = -Infinity;
-
-      // Idle autonomy state
-      this.lastActivityAt = performance.now();
-      this.nextIdleActionAt = performance.now() + 4500;
-      this.idleActionUntil = 0;
-
-      // Lightweight world-space particles
       this.particles = [];
 
       this.boundTick = (ts) => this.tick(ts);
       this.boundResize = () => this.handleResize();
-      this.boundPointerMove = (e) => this.onPointerMove(e);
-      this.boundPointerUp = (e) => this.onPointerUp(e);
-
-      this.bindEvents();
+      window.addEventListener('resize', this.boundResize);
       this.syncCanvasSize();
     }
 
     getBaseCostume() {
       return this.diamondUnlocked ? 'diamond' : 'host';
-    }
-
-    setDiamondUnlocked(unlocked) {
-      this.diamondUnlocked = Boolean(unlocked);
-      if (this.mode !== 'idle' || this.costume === 'host' || this.costume === 'diamond') {
-        this.costume = this.getBaseCostume();
-      }
     }
 
     getScale() {
@@ -495,14 +406,6 @@
       return Math.max(120, this.viewportH - Math.round(76 * s) - 16);
     }
 
-    getHitboxSize() {
-      const s = this.getScale();
-      return {
-        w: Math.max(82, Math.round(126 * s)),
-        h: Math.max(96, Math.round(154 * s))
-      };
-    }
-
     syncCanvasSize() {
       this.viewportW = window.innerWidth || 1024;
       this.viewportH = window.innerHeight || 768;
@@ -516,15 +419,6 @@
       if (this.ctx) {
         this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       }
-      this.syncHitboxGeometry();
-    }
-
-    syncHitboxGeometry() {
-      const { w, h } = this.getHitboxSize();
-      const visualY = this.y - this.airHeight;
-      this.hitbox.style.width = `${w}px`;
-      this.hitbox.style.height = `${h}px`;
-      this.hitbox.style.transform = `translate3d(${Math.round(this.x - w / 2)}px, ${Math.round(visualY - h / 2)}px, 0)`;
     }
 
     handleResize() {
@@ -537,291 +431,6 @@
         this.targetX = clamp(this.targetX, b.minX, b.maxX);
         this.targetY = clamp(this.targetY, b.minY, b.maxY);
       }
-      this.syncHitboxGeometry();
-    }
-
-    bindEvents() {
-      window.addEventListener('resize', this.boundResize);
-
-      // Block native touch gestures on Pizzino so dragging works smoothly on mobile/tablets
-      const preventTouchScroll = (e) => {
-        if (e.cancelable) e.preventDefault();
-      };
-      this.hitbox.addEventListener('touchstart', preventTouchScroll, { passive: false });
-      this.hitbox.addEventListener('touchmove', preventTouchScroll, { passive: false });
-
-      window.addEventListener(
-        'scroll',
-        () => {
-          if (!this.isVisible) return;
-          this.markActivity();
-          if (this.mode === 'sleep') {
-            this.wakeIfSleeping(true);
-          }
-        },
-        { passive: true }
-      );
-
-      this.hitbox.addEventListener('pointerdown', (e) => this.onPointerDown(e));
-
-      this.hitbox.addEventListener('keydown', (e) => {
-        if (!this.isVisible) return;
-        const step = 28;
-        const b = this.getBounds();
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          this.triggerPoke();
-        } else if (e.key === 'ArrowLeft') {
-          e.preventDefault();
-          this.nudgeBy(-step, 0, b);
-        } else if (e.key === 'ArrowRight') {
-          e.preventDefault();
-          this.nudgeBy(step, 0, b);
-        } else if (e.key === 'ArrowUp') {
-          e.preventDefault();
-          this.nudgeBy(0, -step, b);
-        } else if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          this.nudgeBy(0, step, b);
-        }
-      });
-    }
-
-    nudgeBy(dx, dy, bounds) {
-      const now = performance.now();
-      this.markActivity(now);
-      this.lastUserParkedAt = now;
-      this.walkTo(
-        clamp(this.x + dx, bounds.minX, bounds.maxX),
-        clamp(this.y + dy, bounds.minY, bounds.maxY),
-        { speed: 240 }
-      );
-      this.say('MI SPOSTO!', { bg: PALETTE.cyan, duration: 1500 });
-    }
-
-    pickCarryFlavor() {
-      if (this.carryDeck.length === 0) {
-        this.carryDeck = [...CARRY_FLAVORS].sort(() => Math.random() - 0.5);
-        if (this.carryDeck[0] === this.lastCarryFlavor && this.carryDeck.length > 1) {
-          this.carryDeck.push(this.carryDeck.shift());
-        }
-      }
-      const flavor = this.carryDeck.shift();
-      this.lastCarryFlavor = flavor;
-      return flavor;
-    }
-
-    attachGlobalDragListeners() {
-      window.addEventListener('pointermove', this.boundPointerMove, { passive: false });
-      window.addEventListener('pointerup', this.boundPointerUp);
-      window.addEventListener('pointercancel', this.boundPointerUp);
-    }
-
-    detachGlobalDragListeners() {
-      window.removeEventListener('pointermove', this.boundPointerMove);
-      window.removeEventListener('pointerup', this.boundPointerUp);
-      window.removeEventListener('pointercancel', this.boundPointerUp);
-    }
-
-    onPointerDown(e) {
-      if (!this.isVisible) return;
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      if (e.cancelable) e.preventDefault();
-      e.stopPropagation();
-
-      const now = performance.now();
-      this.markActivity(now);
-      this.onUnlockAudio?.();
-      this.wakeIfSleeping(false);
-      this.clearTantrumState();
-
-      this.targetX = null;
-      this.targetY = null;
-      this.onArriveCallback = null;
-      this.vx = 0;
-      this.vy = 0;
-
-      try {
-        this.hitbox.setPointerCapture(e.pointerId);
-      } catch {
-        // Ignore if capture is unsupported
-      }
-      this.attachGlobalDragListeners();
-
-      const flavor = this.pickCarryFlavor();
-      this.drag = {
-        pointerId: e.pointerId,
-        pointerType: e.pointerType || 'mouse',
-        startX: e.clientX,
-        startY: e.clientY,
-        lastX: e.clientX,
-        lastY: e.clientY,
-        lastTime: now,
-        offsetX: e.clientX - this.x,
-        offsetY: e.clientY - this.y,
-        startTime: now,
-        moved: false,
-        vx: 0,
-        lastDir: 0,
-        shakeEnergy: 0,
-        flavor,
-        nextQuipSwapAt: now + 1800
-      };
-
-      this.hitbox.classList.add('is-grabbed');
-      this.mode = 'grabbed';
-      this.pose = 'dangle';
-      this.mood = 'shocked';
-      this.costume = this.getBaseCostume();
-      this.sweat = false;
-      this.showNotes = false;
-      this.airVy = 0;
-      this.squash = -0.14;
-      this.say('EH?!', { bg: PALETTE.gold, duration: 900 });
-    }
-
-    applyCarryStyle(flavor) {
-      if (flavor === 'help') {
-        this.pose = 'dangle';
-        this.mood = 'shocked';
-        this.sweat = true;
-      } else if (flavor === 'struggle') {
-        this.pose = 'struggle';
-        this.mood = 'struggle';
-        this.sweat = true;
-      } else if (flavor === 'dizzy') {
-        this.pose = 'dangle';
-        this.mood = 'dizzy';
-        this.sweat = true;
-      } else {
-        this.pose = 'dangle';
-        this.mood = Math.random() < 0.45 ? 'sad' : 'resigned';
-        this.sweat = false;
-      }
-    }
-
-    onPointerMove(e) {
-      if (!this.drag || e.pointerId !== this.drag.pointerId) return;
-      if (e.cancelable) e.preventDefault();
-
-      const now = performance.now();
-      const dt = Math.max(0.008, (now - this.drag.lastTime) / 1000);
-      const dx = e.clientX - this.drag.lastX;
-      const totalDist = Math.hypot(e.clientX - this.drag.startX, e.clientY - this.drag.startY);
-
-      if (!this.drag.moved && totalDist > 6) {
-        this.drag.moved = true;
-        if (this.gtaOutro?.active) {
-          this.cancelGtaOutroSketch();
-        }
-        this.applyCarryStyle(this.drag.flavor);
-        this.say(pickRandom(CARRY_QUIPS[this.drag.flavor], this.lastQuip), {
-          bg: this.drag.flavor === 'resigned' ? '#E8E3F5' : PALETTE.gold,
-          duration: 2400
-        });
-      }
-
-      const instVx = clamp(dx / dt, -1800, 1800);
-      this.drag.vx = lerp(this.drag.vx, instVx, 0.35);
-
-      const dir = Math.abs(dx) > 4 ? Math.sign(dx) : 0;
-      if (dir !== 0 && this.drag.lastDir !== 0 && dir !== this.drag.lastDir && Math.abs(instVx) > 360) {
-        this.drag.shakeEnergy = Math.min(5, this.drag.shakeEnergy + 1.15);
-      } else {
-        this.drag.shakeEnergy = Math.max(0, this.drag.shakeEnergy - dt * 1.9);
-      }
-      if (dir !== 0) this.drag.lastDir = dir;
-
-      if (this.drag.moved && this.drag.shakeEnergy > 2.7 && this.drag.flavor !== 'dizzy') {
-        this.drag.flavor = 'dizzy';
-        this.applyCarryStyle('dizzy');
-        this.say(pickRandom(CARRY_QUIPS.dizzy, this.lastQuip), {
-          bg: PALETTE.cyan,
-          duration: 2200
-        });
-      } else if (this.drag.moved && now > this.drag.nextQuipSwapAt) {
-        this.drag.nextQuipSwapAt = now + 2200;
-        this.say(pickRandom(CARRY_QUIPS[this.drag.flavor], this.lastQuip), {
-          bg: this.drag.flavor === 'resigned' ? '#E8E3F5' : PALETTE.gold,
-          duration: 2100
-        });
-      }
-
-      const b = this.getBounds();
-      this.x = clamp(e.clientX - this.drag.offsetX, b.minX, b.maxX);
-      this.y = clamp(e.clientY - this.drag.offsetY, b.minY + 24, b.maxY);
-
-      if (Math.abs(dx) > 1.5 && this.drag.flavor !== 'resigned') {
-        this.flipX = dx < 0;
-      }
-
-      this.drag.lastX = e.clientX;
-      this.drag.lastY = e.clientY;
-      this.drag.lastTime = now;
-      this.lastActivityAt = now;
-      this.syncHitboxGeometry();
-    }
-
-    onPointerUp(e) {
-      if (!this.drag || e.pointerId !== this.drag.pointerId) return;
-
-      const dragState = this.drag;
-      this.drag = null;
-      this.hitbox.classList.remove('is-grabbed');
-      this.detachGlobalDragListeners();
-      try {
-        if (this.hitbox.hasPointerCapture(e.pointerId)) {
-          this.hitbox.releasePointerCapture(e.pointerId);
-        }
-      } catch {
-        // Ignore if capture already released
-      }
-
-      const now = performance.now();
-      const elapsed = now - dragState.startTime;
-      this.markActivity(now);
-
-      if (!dragState.moved && elapsed < 260) {
-        this.triggerPoke();
-        return;
-      }
-
-      this.lastUserParkedAt = now;
-      this.mode = 'dropping';
-      this.airVy = -60;
-      this.sweat = false;
-      this.pose = 'idle';
-      this.mood = dragState.flavor === 'resigned' ? 'resigned' : dragState.flavor === 'dizzy' ? 'dizzy' : 'happy';
-      this.reactionUntil = now + 2600;
-      this.nextIdleActionAt = now + 13500;
-      this.say(pickRandom(DROP_QUIPS[dragState.flavor] || DROP_QUIPS.help, this.lastQuip), {
-        bg: dragState.flavor === 'resigned' ? '#FFFFFF' : PALETTE.cyan,
-        duration: 2400
-      });
-    }
-
-    triggerPoke() {
-      const now = performance.now();
-      this.markActivity(now);
-      if (this.inOutro && this.gtaOutro?.active) {
-        if (!this.isReducedMotion()) {
-          this.airVy = 135;
-          this.squash = 0.16;
-        }
-        return;
-      }
-      this.clearTantrumState();
-      this.mode = 'celebrate';
-      this.pose = 'jump';
-      this.mood = Math.random() < 0.35 ? 'love' : 'happy';
-      this.costume = this.getBaseCostume();
-      this.sweat = false;
-      this.airVy = 215;
-      this.squash = 0.22;
-      this.reactionUntil = now + 2000;
-      this.nextIdleActionAt = now + 7500;
-      this.say(pickRandom(POKE_QUIPS, this.lastQuip), { bg: PALETTE.gold, duration: 1900 });
-      this.spawnBurst(8, [PALETTE.gold, PALETTE.coral, PALETTE.cyan]);
     }
 
     clearTantrumState() {
@@ -829,10 +438,442 @@
       this.tantrumBurst = null;
     }
 
+    say(text, { bg = '#FFFFFF', duration = 2600, loud = false } = {}) {
+      if (!text) return;
+      const now = performance.now();
+      this.lastQuip = text;
+      this.bubble = {
+        text,
+        bg,
+        bornAt: now,
+        until: now + duration,
+        loud: Boolean(loud)
+      };
+    }
+
+    presentLine(
+      text,
+      {
+        pose = 'wave',
+        mood = 'happy',
+        costume = null,
+        prop = 'none',
+        bg = PALETTE.gold,
+        duration = 3500,
+        loud = false,
+        notes = false,
+        jump = false,
+        burst = 0,
+        flipX = null
+      } = {}
+    ) {
+      if (!this.isVisible) return;
+      const now = performance.now();
+      this.clearTantrumState();
+      this.mode = 'celebrate';
+      this.pose = pose;
+      this.mood = mood;
+      this.costume = costume || this.getBaseCostume();
+      this.prop = prop;
+      this.sweat = false;
+      this.showNotes = Boolean(notes);
+      if (typeof flipX === 'boolean') {
+        this.flipX = flipX;
+      }
+      this.reactionUntil = now + duration + 150;
+      if (jump && !this.isReducedMotion()) {
+        this.airVy = 220;
+        this.squash = 0.22;
+      }
+      if (burst > 0) {
+        this.spawnBurst(burst, ['#FFFFFF', PALETTE.cyan, PALETTE.gold]);
+      }
+      this.say(text, { bg, duration, loud });
+    }
+
+    unlockDiamondJacket() {
+      this.diamondUnlocked = true;
+      this.presentLine('GIACCA DIAMANTATA PER IL GRAN FINALE!! 💎', {
+        pose: 'jump',
+        mood: 'stars',
+        costume: 'diamond',
+        bg: PALETTE.gold,
+        duration: 2100,
+        loud: true,
+        jump: true,
+        burst: 26
+      });
+    }
+
+    finishPendingWalk() {
+      if (this.walkSafetyTimer) {
+        clearTimeout(this.walkSafetyTimer);
+        this.walkSafetyTimer = null;
+      }
+      const cb = this.onArriveCallback;
+      this.onArriveCallback = null;
+      this.targetResolver = null;
+      this.targetX = null;
+      this.targetY = null;
+      if (cb) cb();
+    }
+
+    walkTo(tx, ty, { speed = 220, pose = 'walk', onArrive = null } = {}) {
+      this.finishPendingWalk();
+      const b = this.getBounds();
+      this.targetX = clamp(tx, b.minX, b.maxX);
+      this.targetY = clamp(ty, b.minY, b.maxY);
+      this.walkSpeed = speed;
+      this.walkPose = pose === 'run' ? 'run' : 'walk';
+      this.onArriveCallback = typeof onArrive === 'function' ? onArrive : null;
+      this.clearTantrumState();
+      this.mode = 'walk';
+      this.pose = this.walkPose;
+      this.sweat = false;
+    }
+
+    walkToTarget(getTargetFn, { speed = 260, pose = 'walk', maxWaitMs = 2000 } = {}) {
+      return new Promise((resolve) => {
+        if (!this.isVisible) {
+          resolve();
+          return;
+        }
+        this.finishPendingWalk();
+        const b = this.getBounds();
+        const initial = getTargetFn();
+        const clampedX = clamp(initial.x, b.minX, b.maxX);
+        const clampedY = clamp(initial.y, b.minY, b.maxY);
+
+        if (this.isReducedMotion()) {
+          this.x = clampedX;
+          this.y = clampedY;
+          this.mode = 'idle';
+          this.pose = 'idle';
+          resolve();
+          return;
+        }
+
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          if (this.walkSafetyTimer) {
+            clearTimeout(this.walkSafetyTimer);
+            this.walkSafetyTimer = null;
+          }
+          this.targetResolver = null;
+          this.targetX = null;
+          this.targetY = null;
+          this.onArriveCallback = null;
+          this.vx = 0;
+          this.vy = 0;
+          if (this.mode === 'walk') {
+            this.mode = 'idle';
+            this.pose = 'idle';
+          }
+          resolve();
+        };
+
+        this.targetResolver = getTargetFn;
+        this.targetX = clampedX;
+        this.targetY = clampedY;
+        this.walkSpeed = speed;
+        this.walkPose = pose === 'run' ? 'run' : 'walk';
+        this.onArriveCallback = done;
+        this.clearTantrumState();
+        this.mode = 'walk';
+        this.pose = this.walkPose;
+        this.sweat = false;
+        this.showNotes = false;
+
+        this.walkSafetyTimer = window.setTimeout(() => {
+          const finalPt = getTargetFn();
+          const bounds = this.getBounds();
+          this.x = clamp(finalPt.x, bounds.minX, bounds.maxX);
+          this.y = clamp(finalPt.y, bounds.minY, bounds.maxY);
+          done();
+        }, maxWaitMs);
+      });
+    }
+
+    walkToCard(cardEl) {
+      return this.walkToTarget(
+        () => {
+          const b = this.getBounds();
+          const s = this.getScale();
+          if (!cardEl) {
+            return { x: this.viewportW * 0.5, y: this.getDefaultFloorY() };
+          }
+          const rect = cardEl.getBoundingClientRect();
+          return {
+            x: clamp(rect.left + rect.width * 0.78, b.minX, b.maxX),
+            y: clamp(rect.bottom - 10 * s, b.minY, b.maxY)
+          };
+        },
+        { speed: 360, pose: 'walk', maxWaitMs: 2200 }
+      );
+    }
+
+    walkToCenterFloor() {
+      return this.walkToTarget(
+        () => ({
+          x: this.viewportW * 0.5,
+          y: this.getDefaultFloorY()
+        }),
+        { speed: 260, pose: 'walk', maxWaitMs: 1800 }
+      );
+    }
+
+    enterStage({ diamondUnlocked = false } = {}) {
+      this.syncCanvasSize();
+      const b = this.getBounds();
+      const floorY = clamp(this.getDefaultFloorY(), b.minY, b.maxY);
+
+      this.diamondUnlocked = Boolean(diamondUnlocked);
+      this.inOutro = false;
+      this.isVisible = true;
+      this.canvas.hidden = false;
+      this.canvas.classList.remove('is-outro');
+
+      this.clearTantrumState();
+      this.reactedOutroMattaSlot = false;
+      this.sofa = this.createEmptySofaState();
+      this.gtaOutro = this.createEmptyGtaOutroState();
+      this.costume = this.getBaseCostume();
+      this.mood = 'happy';
+      this.sweat = false;
+      this.showNotes = false;
+      this.airHeight = 0;
+      this.airVy = 0;
+
+      const destX = clamp(Math.min(180, this.viewportW * 0.24), b.minX, b.maxX);
+      if (this.isReducedMotion()) {
+        this.x = destX;
+        this.y = floorY;
+        this.mode = 'idle';
+        this.pose = 'wave';
+        this.flipX = false;
+        this.startLoop();
+        return Promise.resolve();
+      }
+
+      this.x = -76;
+      this.y = floorY;
+      this.flipX = false;
+      this.startLoop();
+
+      return this.walkToTarget(
+        () => ({ x: clamp(Math.min(180, this.viewportW * 0.24), b.minX, b.maxX), y: floorY }),
+        { speed: 240, pose: 'walk', maxWaitMs: 1400 }
+      ).then(() => {
+        this.flipX = false;
+        this.pose = 'wave';
+        this.mood = 'happy';
+      });
+    }
+
+    enterOutro({ diamondUnlocked } = {}) {
+      this.syncCanvasSize();
+      if (typeof diamondUnlocked === 'boolean') {
+        this.diamondUnlocked = diamondUnlocked;
+      }
+
+      this.inOutro = true;
+      this.isVisible = true;
+      this.canvas.hidden = false;
+      this.canvas.classList.add('is-outro');
+
+      this.finishPendingWalk();
+      this.clearTantrumState();
+      this.reactedOutroMattaSlot = false;
+      this.outroEnteredAt = performance.now();
+      this.sofa = this.createEmptySofaState();
+      this.gtaOutro = this.createEmptyGtaOutroState();
+      this.costume = this.getBaseCostume();
+      this.mood = 'hype';
+      this.sweat = false;
+      this.showNotes = false;
+      this.airHeight = 0;
+      this.airVy = 0;
+      this.outroStepCount = 0;
+
+      const now = performance.now();
+      this.startGtaOutroSketch(now);
+      this.startLoop();
+    }
+
+    hideForCurtain() {
+      this.inOutro = false;
+      this.isVisible = false;
+      this.finishPendingWalk();
+      this.clearTantrumState();
+      this.sofa = this.createEmptySofaState();
+      this.gtaOutro = this.createEmptyGtaOutroState();
+      this.canvas.classList.remove('is-outro');
+      this.canvas.hidden = true;
+      this.particles = [];
+      this.stopLoop();
+    }
+
+    onCardOpening(category) {
+      if (!this.isVisible) return;
+      const now = performance.now();
+      this.clearTantrumState();
+      this.mode = 'celebrate';
+      this.pose = 'point';
+      this.mood = 'hype';
+      this.costume = this.getBaseCostume();
+      this.sweat = false;
+      this.showNotes = false;
+      if (!this.isReducedMotion()) {
+        this.airVy = 140;
+        this.squash = 0.16;
+      }
+      this.reactionUntil = now + 900;
+      const catLabel = truncateLabel(category?.categoryIt || '', 26);
+      this.say(catLabel ? `CAT. ${category.number}: ${catLabel}!` : 'APRIAMO!', {
+        bg: PALETTE.gold,
+        duration: 900
+      });
+    }
+
+    onSuspenseStart(category) {
+      if (!this.isVisible) return;
+      const now = performance.now();
+      this.clearTantrumState();
+      this.mode = 'suspense';
+      this.pose = 'suspense';
+      this.mood = 'nervous';
+      this.costume = this.getBaseCostume();
+      this.sweat = true;
+      this.showNotes = false;
+      this.reactionUntil = now + 4500;
+
+      const b = this.getBounds();
+      const cornerX = b.minX + 24;
+      const floorY = clamp(this.getDefaultFloorY(), b.minY, b.maxY);
+
+      if (!this.isReducedMotion()) {
+        this.walkTo(cornerX, floorY, {
+          speed: 310,
+          onArrive: () => {
+            this.flipX = false;
+            this.mode = 'suspense';
+            this.pose = 'suspense';
+            this.mood = 'nervous';
+            this.sweat = true;
+          }
+        });
+      } else {
+        this.x = cornerX;
+        this.y = floorY;
+        this.flipX = false;
+      }
+
+      const quip = category?.featured ? "IL GIOCO DELL'ANNO?!" : 'RULLO DI TAMBURI...';
+      this.say(quip, { bg: PALETTE.gold, duration: 1900 });
+    }
+
+    onSuspenseHop(nomineeName, hopIdx) {
+      if (!this.isVisible) return;
+
+      if (this.mode !== 'walk') {
+        this.mode = 'suspense';
+        this.pose = 'suspense';
+        this.mood = 'nervous';
+        this.sweat = true;
+      }
+
+      if (!this.isReducedMotion() && this.airHeight < 4) {
+        this.airVy = 95;
+      }
+
+      if (hopIdx === 2 || hopIdx === 5 || hopIdx === 7) {
+        const line =
+          hopIdx === 5 && nomineeName
+            ? `${truncateLabel(nomineeName, 22)}?!`
+            : SUSPENSE_HOP_QUIPS[hopIdx % SUSPENSE_HOP_QUIPS.length];
+        this.say(line, { bg: hopIdx === 7 ? PALETTE.coral : PALETTE.gold, duration: 1050 });
+      }
+    }
+
+    onWinnerRevealed(
+      category,
+      {
+        withCelebration = true,
+        isDefinitiveGoty = false,
+        diamondReady = false
+      } = {}
+    ) {
+      if (!this.isVisible || !withCelebration) return;
+      const now = performance.now();
+
+      if (diamondReady || isDefinitiveGoty) {
+        this.diamondUnlocked = true;
+      }
+
+      this.finishPendingWalk();
+      this.clearTantrumState();
+      this.sweat = false;
+      this.flipX = this.x > this.viewportW * 0.55;
+
+      const winnerName = category?.winner || 'Vincitore';
+      const builder = category?.id ? CATEGORY_PRESENTER_REACTIONS[category.id] : null;
+      const reaction = builder
+        ? builder(winnerName)
+        : {
+            costume: 'host',
+            pose: 'dance',
+            mood: 'hype',
+            bg: PALETTE.cyan,
+            text: `Vince ${winnerName}! Meritato!`
+          };
+
+      this.mode = reaction.prop === 'megaphone' ? 'tantrum' : 'celebrate';
+      this.pose = reaction.pose || 'dance';
+      this.mood = reaction.mood || 'hype';
+      this.costume = this.diamondUnlocked ? 'diamond' : (reaction.costume || this.getBaseCostume());
+      this.prop = reaction.prop || 'none';
+      this.showNotes = Boolean(reaction.notes);
+      this.reactionUntil = now + 3100;
+
+      if (reaction.burstLabel) {
+        this.tantrumBurst = {
+          label: reaction.burstLabel,
+          bg: PALETTE.coral,
+          until: now + 2900
+        };
+        this.nextTantrumStompAt = now + 120;
+        this.nextTantrumParticleAt = now + 140;
+      }
+
+      if (!this.isReducedMotion()) {
+        if (reaction.jump) {
+          this.airVy = isDefinitiveGoty ? 320 : 230;
+          this.squash = 0.24;
+        }
+        const burstCount = reaction.burst || (isDefinitiveGoty ? 30 : 16);
+        this.spawnBurst(
+          burstCount,
+          this.diamondUnlocked ? ['#FFFFFF', PALETTE.cyan, PALETTE.gold] : undefined
+        );
+      }
+
+      this.say(reaction.text, {
+        bg: reaction.bg || PALETTE.cyan,
+        duration: 3050,
+        loud: Boolean(reaction.loud)
+      });
+    }
+
+    /* ----------------------------------------------------------------------
+       OUTRO SKETCHES (GTA VI Car + Ketchup Pistol + Sofa Roast + Song Comments)
+       ---------------------------------------------------------------------- */
+
     createEmptySofaState() {
       return {
         active: false,
-        phase: 'idle', // idle | pushing | settling | banter
+        phase: 'idle',
         startedAt: 0,
         phaseAt: 0,
         pushQuipSent: false,
@@ -996,10 +1037,8 @@
           }
           if (line.speaker === 'main') {
             sofa.speakerIndex = -1;
-            if (!this.drag && this.inOutro) {
-              this.targetX = null;
-              this.targetY = null;
-              this.onArriveCallback = null;
+            if (this.inOutro) {
+              this.finishPendingWalk();
               this.flipX = sofa.x < this.x;
               this.mode = 'celebrate';
               this.pose = line.pose || 'point';
@@ -1007,7 +1046,7 @@
               this.costume = this.getBaseCostume();
               this.showNotes = false;
               this.reactionUntil = now + 3500;
-              this.nextIdleActionAt = now + 4200;
+              this.nextOutroActionAt = now + 4200;
               if (!this.isReducedMotion()) {
                 this.airVy = 150;
                 this.squash = 0.18;
@@ -1025,8 +1064,8 @@
               until: now + lineDuration,
               loud: false
             };
-            this.nextIdleActionAt = Math.max(this.nextIdleActionAt, now + lineDuration + 500);
-            if (!this.drag && this.mode === 'idle') {
+            this.nextOutroActionAt = Math.max(this.nextOutroActionAt, now + lineDuration + 500);
+            if (this.mode === 'idle') {
               this.flipX = sofa.x < this.x;
             }
             sofa.nextBanterAt = now + lineDuration + 450;
@@ -1143,7 +1182,7 @@
     createEmptyGtaOutroState() {
       return {
         active: false,
-        phase: 'idle', // idle | driveIn | eject | shoot | standup | excuse | exit
+        phase: 'idle',
         startedAt: 0,
         carX: -240,
         carY: 0,
@@ -1234,7 +1273,6 @@
     spawnKetchupDrops(originX, originY, targetX, targetY) {
       if (this.isReducedMotion()) return;
       const s = this.getScale();
-      // Shot streak & ketchup splash droplets onto Pizzina
       const colors = ['#E11D2E', '#FF4D5A', '#FF6B6B', '#FFC93C'];
       for (let i = 0; i < 12; i++) {
         const isMuzzle = i < 3;
@@ -1286,9 +1324,7 @@
       gta.pizzinaStopX = layout.pizzinaStopX;
 
       this.clearTantrumState();
-      this.targetX = null;
-      this.targetY = null;
-      this.onArriveCallback = null;
+      this.finishPendingWalk();
       this.sweat = false;
       this.showNotes = false;
       this.airHeight = 0;
@@ -1328,7 +1364,7 @@
         this.costume = this.getBaseCostume();
         this.sweat = true;
         this.reactionUntil = now + 7000;
-        this.nextIdleActionAt = now + 7200;
+        this.nextOutroActionAt = now + 7200;
         this.say('È solo ketchup, tranquilli! 🍅😅', { bg: PALETTE.gold, duration: 5400, loud: true });
       } else {
         gta.phase = 'driveIn';
@@ -1345,7 +1381,7 @@
         this.mood = 'cool';
         this.costume = this.getBaseCostume();
         this.reactionUntil = now + 22000;
-        this.nextIdleActionAt = now + 22500;
+        this.nextOutroActionAt = now + 22500;
       }
 
       this.gtaOutro = gta;
@@ -1386,7 +1422,7 @@
           this.costume = this.getBaseCostume();
           this.flipX = this.getOutroVideoCenterX() < this.x;
           this.reactionUntil = now + 3000;
-          this.nextIdleActionAt = now + 4500;
+          this.nextOutroActionAt = now + 4500;
         }
         return;
       }
@@ -1418,7 +1454,6 @@
         gta.carX = gta.carStopX;
         gta.doorOpen = clamp((elapsedSec - 2.8) / 0.4, 0, 1);
 
-        // First Pizzina is shoved out of the car and lands flat on the ground
         if (elapsedSec >= 2.95) {
           gta.pizzinaEjected = true;
           const ep = clamp((elapsedSec - 2.95) / 1.0, 0, 1);
@@ -1453,7 +1488,6 @@
           }
         }
 
-        // Then Pizzino hops out and walks clear past the car nose
         if (elapsedSec >= 3.4) {
           gta.pizzinoAlighted = true;
           const stepP = clamp((elapsedSec - 3.4) / 1.15, 0, 1);
@@ -1579,7 +1613,6 @@
         this.sweat = true;
         gta.shades = false;
 
-        // Pizzina turns and storms offscreen right
         const walkP = clamp((elapsedSec - 14.8) / 2.8, 0, 1);
         gta.pizzinaPose = 'walk';
         gta.pizzinaFlipX = false;
@@ -1616,7 +1649,6 @@
         this.sweat = false;
         gta.shades = false;
 
-        // Pizzino walks forward away from the car while the car closes door & drives away
         const stepP = clamp((elapsedSec - 18.2) / 1.4, 0, 1);
         this.x = lerp(gta.pizzinoStopX, Math.min(layout.b.maxX, gta.pizzinoStopX + 46 * layout.s), stepP);
         this.y = layout.floorY;
@@ -1640,7 +1672,7 @@
         this.costume = this.getBaseCostume();
         this.showNotes = true;
         this.reactionUntil = now + 3800;
-        this.nextIdleActionAt = now + 4200;
+        this.nextOutroActionAt = now + 4200;
         this.say('ORA SI BALLA SUL FINALE! ♪', { bg: PALETTE.gold, duration: 2800 });
       }
     }
@@ -1653,7 +1685,6 @@
       const s = layout.s;
       const t = this.isReducedMotion() ? 0 : this.elapsed;
 
-      // Ground ketchup pool under Pizzina
       if (gta.ketchupAmount > 0.02) {
         drawKetchupSplat(ctx, gta.pizzinaX, layout.groundY + 1, {
           scale: s * 0.96,
@@ -1662,7 +1693,6 @@
         });
       }
 
-      // Luxury GTA VI car (draws seated occupants inside until they disembark)
       drawGtaSportsCar(ctx, gta.carX, layout.groundY, {
         scale: gta.carScale,
         doorOpen: gta.doorOpen,
@@ -1692,7 +1722,6 @@
         }
       });
 
-      // Ejected Pizzina NPC on the pavement
       if (gta.pizzinaEjected) {
         drawPizzinaNpc(ctx, gta.pizzinaX, gta.pizzinaY, {
           scale: s * 0.96,
@@ -1713,7 +1742,6 @@
         }
       }
 
-      // Comic bursts for ejection and ketchup splat
       if (now <= gta.ejectBurstUntil) {
         drawComicBurst(
           ctx,
@@ -1739,7 +1767,6 @@
         );
       }
 
-      // GTA Wanted Stars HUD at top center
       if (gta.hudAlpha > 0.01) {
         const hudScale = this.viewportW < 520 ? 0.8 : 0.94;
         const hudX = this.viewportW * 0.5;
@@ -1757,38 +1784,81 @@
       }
     }
 
-    markActivity(now = performance.now()) {
-      this.lastActivityAt = now;
-    }
-
-    wakeIfSleeping(withQuip = true) {
-      if (this.mode !== 'sleep') return;
-      const now = performance.now();
-      this.clearTantrumState();
-      this.mode = 'idle';
-      this.pose = 'jump';
-      this.mood = 'shocked';
-      this.costume = this.getBaseCostume();
-      this.airVy = 165;
-      this.squash = 0.16;
-      this.reactionUntil = now + 1400;
-      if (withQuip) {
-        this.say('EH?! SONO SVEGLIO!', { bg: PALETTE.gold, duration: 1700 });
+    getOutroVideoCenterX() {
+      const el = document.getElementById('outroClipCanvas');
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        if (rect.width > 0) {
+          return rect.left + rect.width * 0.5;
+        }
       }
+      return this.viewportW * 0.68;
     }
 
-    say(text, { bg = '#FFFFFF', duration = 2600, loud = false } = {}) {
-      if (!text) return;
-      const now = performance.now();
-      this.lastQuip = text;
-      this.bubble = {
-        text,
-        bg,
-        bornAt: now,
-        until: now + duration,
-        loud: Boolean(loud)
-      };
+    pickOutroSongComment() {
+      const t = Math.max(0, Number(this.getOutroClipTime()) || 0);
+      const bucket =
+        OUTRO_SONG_COMMENTS.find((entry) => t >= entry.t0 && t < entry.t1) ||
+        OUTRO_SONG_COMMENTS[0];
+      return pickRandom(bucket.lines, this.lastQuip);
     }
+
+    runOutroAutonomy(now) {
+      if (this.isReducedMotion()) return;
+      const b = this.getBounds();
+      this.outroStepCount += 1;
+
+      const cycle = this.outroStepCount % 3;
+      if (cycle === 1 || (cycle === 0 && Math.random() >= 0.35)) {
+        const videoCenterX = this.getOutroVideoCenterX();
+        this.flipX = videoCenterX < this.x;
+        this.mode = 'idle';
+        this.costume = this.getBaseCostume();
+        this.pose = cycle === 1 ? 'point' : 'idle';
+        this.mood = cycle === 1 ? 'hype' : 'love';
+        this.showNotes = true;
+        this.reactionUntil = now + 4500;
+        this.nextOutroActionAt = now + 5400 + Math.random() * 2200;
+        this.say(this.pickOutroSongComment(), {
+          bg: cycle === 1 ? PALETTE.cyan : PALETTE.gold,
+          duration: 3800
+        });
+        return;
+      }
+
+      if (cycle === 0) {
+        const destX = clamp(lerp(b.minX + 12, this.viewportW * 0.45, Math.random()), b.minX, b.maxX);
+        const destY = clamp(this.getDefaultFloorY(), b.minY, b.maxY);
+        this.costume = this.getBaseCostume();
+        this.mood = 'happy';
+        this.showNotes = true;
+        this.walkTo(destX, destY, {
+          speed: 145,
+          onArrive: () => {
+            this.flipX = this.getOutroVideoCenterX() < this.x;
+            this.pose = 'dance';
+            this.mood = 'sing';
+            this.showNotes = true;
+            this.nextOutroActionAt = performance.now() + 4500;
+          }
+        });
+        this.nextOutroActionAt = now + 6800;
+        return;
+      }
+
+      this.mode = 'celebrate';
+      this.costume = this.getBaseCostume();
+      this.pose = 'dance';
+      this.mood = 'sing';
+      this.showNotes = true;
+      this.reactionUntil = now + 4000;
+      this.nextOutroActionAt = now + 4800 + Math.random() * 2000;
+      this.say(pickRandom(OUTRO_DANCE_QUIPS, this.lastQuip), { bg: PALETTE.gold, duration: 2800 });
+    }
+
+    /* ----------------------------------------------------------------------
+       PARTICLES & RENDER LOOP
+       ---------------------------------------------------------------------- */
 
     spawnTantrumNoise() {
       if (this.isReducedMotion()) return;
@@ -1829,51 +1899,6 @@
           color: colors[Math.floor(Math.random() * colors.length)]
         });
       }
-    }
-
-    triggerMattaSpazialeTantrum(now = performance.now()) {
-      if (!this.isVisible || this.drag || this.inOutro || document.hidden) return false;
-      this.markActivity(now);
-      this.wakeIfSleeping(false);
-      this.targetX = null;
-      this.targetY = null;
-      this.onArriveCallback = null;
-
-      this.mode = 'tantrum';
-      this.pose = this.isReducedMotion() ? 'point' : 'tantrum';
-      this.mood = 'angry';
-      this.prop = 'megaphone';
-      this.costume = this.getBaseCostume();
-      this.sweat = false;
-      this.showNotes = false;
-      this.flipX = this.x > this.viewportW * 0.55;
-
-      this.hasDoneFirstMattaTantrum = true;
-      this.modalClosesSinceTantrum = 0;
-      this.nextMattaTantrumEligibleAt = now + 30000 + Math.random() * 14000;
-      this.reactionUntil = now + 4800;
-      this.nextIdleActionAt = now + 7600 + Math.random() * 3400;
-      this.nextTantrumStompAt = now + 120;
-      this.nextTantrumParticleAt = now + 140;
-
-      const quip = pickRandom(MATTA_SPAZIALE_QUIPS, this.lastMattaQuip);
-      this.lastMattaQuip = quip;
-      this.say(quip, { bg: PALETTE.gold, duration: 4600, loud: true });
-      this.tantrumBurst = {
-        label: pickRandom(MATTA_SPAZIALE_BURSTS),
-        bg: PALETTE.coral,
-        until: now + 3400
-      };
-
-      if (!this.isReducedMotion()) {
-        this.airVy = 230;
-        this.squash = 0.26;
-        this.spawnBurst(18, [PALETTE.coral, PALETTE.gold, '#FFFFFF']);
-        this.spawnTantrumNoise();
-      }
-
-      this.onProtestSfx?.();
-      return true;
     }
 
     spawnDust(count = 2) {
@@ -1918,724 +1943,6 @@
       }
     }
 
-    spawnSleepZ() {
-      if (this.isReducedMotion()) return;
-      const s = this.getScale();
-      this.particles.push({
-        kind: 'zzz',
-        x: this.x + 18 * s,
-        y: this.y - 44 * s,
-        vx: 10 + Math.random() * 8,
-        vy: -28 - Math.random() * 12,
-        r: 14 * s,
-        alpha: 0.95,
-        life: 0,
-        maxLife: 1.8,
-        color: PALETTE.cyan
-      });
-    }
-
-    walkTo(tx, ty, { speed = 155, pose = 'walk', onArrive = null } = {}) {
-      const b = this.getBounds();
-      this.targetX = clamp(tx, b.minX, b.maxX);
-      this.targetY = clamp(ty, b.minY, b.maxY);
-      this.walkSpeed = speed;
-      this.walkPose = pose === 'run' ? 'run' : 'walk';
-      this.onArriveCallback = typeof onArrive === 'function' ? onArrive : null;
-      if (this.mode !== 'grabbed') {
-        this.clearTantrumState();
-        this.mode = 'walk';
-        this.pose = this.walkPose;
-        this.sweat = false;
-      }
-    }
-
-    getOutroVideoCenterX() {
-      const el = document.getElementById('outroClipCanvas');
-      if (el) {
-        const rect = el.getBoundingClientRect();
-        if (rect.width > 0) {
-          return rect.left + rect.width * 0.5;
-        }
-      }
-      return this.viewportW * 0.68;
-    }
-
-    pickOutroSongComment() {
-      const t = Math.max(0, Number(this.getOutroClipTime()) || 0);
-      const bucket =
-        OUTRO_SONG_COMMENTS.find((entry) => t >= entry.t0 && t < entry.t1) ||
-        OUTRO_SONG_COMMENTS[0];
-      return pickRandom(bucket.lines, this.lastQuip);
-    }
-
-    enterOutro({ diamondUnlocked } = {}) {
-      this.syncCanvasSize();
-      const b = this.getBounds();
-      const floorY = clamp(this.getDefaultFloorY(), b.minY, b.maxY);
-
-      if (typeof diamondUnlocked === 'boolean') {
-        this.diamondUnlocked = diamondUnlocked;
-      }
-
-      this.inOutro = true;
-      this.isVisible = true;
-      this.isModalOpen = false;
-      this.canvas.hidden = false;
-      this.hitbox.hidden = false;
-      this.canvas.classList.add('is-outro');
-      this.hitbox.classList.add('is-outro');
-      this.drag = null;
-      this.hitbox.classList.remove('is-grabbed');
-
-      this.clearTantrumState();
-      this.reactedOutroMattaSlot = false;
-      this.outroEnteredAt = performance.now();
-      this.sofa = this.createEmptySofaState();
-      this.gtaOutro = this.createEmptyGtaOutroState();
-      this.costume = this.getBaseCostume();
-      this.mood = 'hype';
-      this.sweat = false;
-      this.showNotes = false;
-      this.airHeight = 0;
-      this.airVy = 0;
-      this.outroStepCount = 0;
-
-      const now = performance.now();
-      this.startGtaOutroSketch(now);
-
-      this.markActivity(now);
-      this.syncHitboxGeometry();
-      this.startLoop();
-    }
-
-    enterStage({ fromOutro = false, diamondUnlocked } = {}) {
-      this.syncCanvasSize();
-      const b = this.getBounds();
-      const floorY = clamp(this.getDefaultFloorY(), b.minY, b.maxY);
-      const startFromRight = fromOutro;
-
-      if (typeof diamondUnlocked === 'boolean') {
-        this.diamondUnlocked = diamondUnlocked;
-      }
-
-      this.inOutro = false;
-      this.isVisible = true;
-      this.isModalOpen = false;
-      this.canvas.hidden = false;
-      this.hitbox.hidden = false;
-      this.canvas.classList.remove('is-outro');
-      this.hitbox.classList.remove('is-outro');
-      this.drag = null;
-      this.hitbox.classList.remove('is-grabbed');
-
-      this.clearTantrumState();
-      this.reactedOutroMattaSlot = false;
-      this.sofa = this.createEmptySofaState();
-      this.gtaOutro = this.createEmptyGtaOutroState();
-      this.costume = this.getBaseCostume();
-      this.mood = 'happy';
-      this.sweat = false;
-      this.showNotes = false;
-      this.airHeight = 0;
-      this.airVy = 0;
-
-      const destX = clamp(
-        startFromRight ? this.viewportW - Math.min(140, this.viewportW * 0.22) : Math.min(140, this.viewportW * 0.22),
-        b.minX,
-        b.maxX
-      );
-
-      if (this.isReducedMotion()) {
-        this.x = destX;
-        this.y = floorY;
-        this.mode = 'idle';
-        this.pose = 'wave';
-        this.flipX = startFromRight;
-        this.say(fromOutro ? 'RIECCOCI!' : 'ECCOMI! SI PARTE!', { bg: PALETTE.gold, duration: 3000 });
-      } else {
-        this.x = startFromRight ? this.viewportW + 76 : -76;
-        this.y = floorY;
-        this.flipX = startFromRight;
-        this.walkTo(destX, floorY, {
-          speed: 205,
-          onArrive: () => {
-            this.flipX = false;
-            this.pose = 'wave';
-            this.mood = 'happy';
-            this.reactionUntil = performance.now() + 2600;
-            this.say(fromOutro ? 'RIECCOCI SULLO STAGE!' : 'ECCOMI! SI PARTE!', {
-              bg: PALETTE.gold,
-              duration: 3000
-            });
-          }
-        });
-      }
-
-      const now = performance.now();
-      this.markActivity(now);
-      this.modalClosesSinceTantrum = 0;
-      this.nextMattaTantrumEligibleAt = now + 12000;
-      this.nextIdleActionAt = now + 7000;
-      this.syncHitboxGeometry();
-      this.startLoop();
-    }
-
-    hideForCurtain() {
-      this.inOutro = false;
-      this.isVisible = false;
-      this.drag = null;
-      this.clearTantrumState();
-      this.sofa = this.createEmptySofaState();
-      this.gtaOutro = this.createEmptyGtaOutroState();
-      this.detachGlobalDragListeners();
-      this.hitbox.classList.remove('is-grabbed', 'is-outro');
-      this.canvas.classList.remove('is-outro');
-      this.canvas.hidden = true;
-      this.hitbox.hidden = true;
-      this.particles = [];
-      this.stopLoop();
-    }
-
-    onCardOpening(category) {
-      if (!this.isVisible || this.drag) return;
-      const now = performance.now();
-      this.markActivity(now);
-      this.wakeIfSleeping(false);
-      this.clearTantrumState();
-      this.mode = 'celebrate';
-      this.pose = 'jump';
-      this.mood = 'shocked';
-      this.costume = this.getBaseCostume();
-      this.sweat = false;
-      this.airVy = 130;
-      const catLabel = truncateLabel(category?.categoryIt || '', 24);
-      this.say(catLabel ? `OOOH! ${catLabel}!` : 'OOOH! APRIAMO!', {
-        bg: PALETTE.gold,
-        duration: 1400
-      });
-    }
-
-    onSuspenseStart(category) {
-      if (!this.isVisible) return;
-      const now = performance.now();
-      this.markActivity(now);
-      this.wakeIfSleeping(false);
-      this.isModalOpen = true;
-      if (this.drag) return;
-
-      this.clearTantrumState();
-      this.mode = 'suspense';
-      this.pose = 'suspense';
-      this.mood = 'nervous';
-      this.costume = this.getBaseCostume();
-      this.sweat = true;
-      this.showNotes = false;
-      this.reactionUntil = now + 4500;
-
-      // Step out of the center reading zone only if the user didn't place him manually recently
-      const userRecentlyParked = now - this.lastUserParkedAt < 18000;
-      const inCenterBand =
-        this.x > this.viewportW * 0.26 &&
-        this.x < this.viewportW * 0.74;
-
-      if (!userRecentlyParked && inCenterBand && !this.isReducedMotion()) {
-        const b = this.getBounds();
-        const goLeft = this.x <= this.viewportW * 0.5;
-        const cornerX = goLeft ? b.minX + 18 : b.maxX - 18;
-        const floorY = clamp(this.getDefaultFloorY(), b.minY, b.maxY);
-        this.walkTo(cornerX, floorY, {
-          speed: 235,
-          onArrive: () => {
-            this.flipX = !goLeft;
-            this.mode = 'suspense';
-            this.pose = 'suspense';
-            this.mood = 'nervous';
-            this.sweat = true;
-          }
-        });
-      } else {
-        this.flipX = this.x > this.viewportW * 0.5;
-      }
-
-      const quip = category?.featured ? 'IL GIOCO DELL\'ANNO?!' : 'RULLO DI TAMBURI...';
-      this.say(quip, { bg: PALETTE.gold, duration: 2000 });
-    }
-
-    onSuspenseHop(nomineeName, hopIdx) {
-      if (!this.isVisible || this.drag) return;
-      const now = performance.now();
-      this.markActivity(now);
-
-      if (this.mode !== 'walk') {
-        this.mode = 'suspense';
-        this.pose = 'suspense';
-        this.mood = 'nervous';
-        this.sweat = true;
-      }
-
-      if (!this.isReducedMotion() && this.airHeight < 4) {
-        this.airVy = 95;
-      }
-
-      if (hopIdx === 2 || hopIdx === 5 || hopIdx === 7) {
-        const line =
-          hopIdx === 5 && nomineeName
-            ? `${truncateLabel(nomineeName, 22)}?!`
-            : SUSPENSE_HOP_QUIPS[hopIdx % SUSPENSE_HOP_QUIPS.length];
-        this.say(line, { bg: hopIdx === 7 ? PALETTE.coral : PALETTE.gold, duration: 1100 });
-      }
-    }
-
-    onWinnerRevealed(
-      category,
-      {
-        withCelebration = true,
-        isDefinitiveGoty = false,
-        allRevealed = false,
-        diamondReady = false
-      } = {}
-    ) {
-      if (!this.isVisible) return;
-      const now = performance.now();
-      this.markActivity(now);
-      this.wakeIfSleeping(false);
-      this.isModalOpen = true;
-
-      const wasDiamondUnlocked = this.diamondUnlocked;
-      if (diamondReady || isDefinitiveGoty || allRevealed) {
-        this.diamondUnlocked = true;
-      }
-      const justPutOnDiamond = !wasDiamondUnlocked && this.diamondUnlocked;
-
-      if (this.drag) {
-        if (this.diamondUnlocked) this.costume = 'diamond';
-        return;
-      }
-
-      this.targetX = null;
-      this.targetY = null;
-      this.onArriveCallback = null;
-      this.clearTantrumState();
-      this.sweat = false;
-      this.flipX = this.x > this.viewportW * 0.55;
-
-      const specialReaction = category?.id ? CATEGORY_SPECIAL_REACTIONS[category.id] : null;
-
-      if (!withCelebration) {
-        this.mode = 'celebrate';
-        this.costume = this.getBaseCostume();
-        this.showNotes = false;
-        this.reactionUntil = now + 3500;
-        if (specialReaction) {
-          this.pose = specialReaction.pose;
-          this.mood = specialReaction.mood;
-          this.say(specialReaction.text, { bg: specialReaction.bg, duration: 4200 });
-        } else {
-          this.pose = 'wave';
-          this.mood = this.diamondUnlocked && (category?.id === 'game-of-the-year' || category?.featured) ? 'stars' : 'happy';
-          this.say(
-            this.diamondUnlocked && (category?.id === 'game-of-the-year' || category?.featured)
-              ? 'GIOCO DELL\'ANNO!! 💎'
-              : 'ECCO IL CAMPIONE!',
-            { bg: PALETTE.cyan, duration: 2400 }
-          );
-        }
-        return;
-      }
-
-      if (specialReaction) {
-        this.mode = 'celebrate';
-        this.pose = specialReaction.pose;
-        this.mood = specialReaction.mood;
-        this.costume = this.getBaseCostume();
-        this.showNotes = false;
-        this.reactionUntil = now + 5800;
-        this.nextIdleActionAt = now + 9500;
-
-        if (!this.isReducedMotion()) {
-          if (specialReaction.pose === 'jump') {
-            this.airVy = 210;
-            this.squash = 0.2;
-          }
-          if (!specialReaction.noBurst) {
-            this.spawnBurst(14, [PALETTE.cyan, PALETTE.gold, '#FFFFFF']);
-          } else if (justPutOnDiamond) {
-            this.spawnBurst(18, ['#FFFFFF', PALETTE.cyan, PALETTE.gold]);
-          }
-        }
-
-        this.say(specialReaction.text, {
-          bg: specialReaction.bg,
-          duration: 4600
-        });
-        return;
-      }
-
-      const flavor = resolveCategoryFlavor(category);
-      this.mode = 'celebrate';
-      this.pose = isDefinitiveGoty ? 'jump' : justPutOnDiamond ? 'jump' : flavor.pose;
-      this.mood = isDefinitiveGoty ? 'stars' : justPutOnDiamond ? 'stars' : flavor.mood;
-      this.costume = this.diamondUnlocked ? 'diamond' : flavor.costume;
-      this.showNotes = Boolean(flavor.notes);
-      this.reactionUntil = now + (isDefinitiveGoty || justPutOnDiamond ? 7600 : 6200);
-      this.nextIdleActionAt = now + 10000;
-
-      if (!this.isReducedMotion()) {
-        this.airVy = isDefinitiveGoty ? 340 : justPutOnDiamond || category?.featured ? 300 : 255;
-        this.squash = isDefinitiveGoty || justPutOnDiamond ? 0.28 : 0.25;
-        if (isDefinitiveGoty || justPutOnDiamond) {
-          this.spawnBurst(30, ['#FFFFFF', PALETTE.cyan, PALETTE.gold]);
-        } else {
-          this.spawnBurst(category?.featured ? 24 : 16);
-        }
-      }
-
-      let quip = isDefinitiveGoty
-        ? 'GIOCO DELL\'ANNO!! 💎'
-        : justPutOnDiamond
-          ? 'GIACCA DIAMANTATA PER IL FINALE! 💎'
-          : flavor.text;
-      if (
-        !isDefinitiveGoty &&
-        !justPutOnDiamond &&
-        !category?.featured &&
-        typeof category?.votes === 'number' &&
-        typeof category?.totalVotes === 'number' &&
-        category.totalVotes > 0 &&
-        category.votes / category.totalVotes >= 0.45
-      ) {
-        quip = 'PLEBISCITO!!';
-      } else if (!isDefinitiveGoty && !justPutOnDiamond && category?.winner && Math.random() < 0.45 && !category?.featured) {
-        quip = `VIVA ${truncateLabel(category.winner, 20).toUpperCase()}!`;
-      }
-
-      this.say(quip, {
-        bg: isDefinitiveGoty || justPutOnDiamond || category?.featured ? PALETTE.gold : PALETTE.cyan,
-        duration: isDefinitiveGoty || justPutOnDiamond ? 4500 : 3600
-      });
-    }
-
-    onReplayAudio() {
-      if (!this.isVisible || this.drag) return;
-      const now = performance.now();
-      this.markActivity(now);
-      this.wakeIfSleeping(false);
-      this.clearTantrumState();
-      this.mode = 'celebrate';
-      this.pose = 'dance';
-      this.mood = 'sing';
-      this.costume = this.getBaseCostume();
-      this.sweat = false;
-      this.showNotes = true;
-      this.reactionUntil = now + 4500;
-      this.say('ALZA IL VOLUME! ♪', { bg: PALETTE.gold, duration: 2500 });
-    }
-
-    onModalClose({
-      categoryId = null,
-      revealedCount = 0,
-      totalCount = 0,
-      gotyRevealed = false,
-      diamondReady = false
-    } = {}) {
-      this.isModalOpen = false;
-      const allDone = totalCount > 0 && revealedCount >= totalCount && gotyRevealed;
-      const reached18 = totalCount > 1 && revealedCount >= totalCount - 1;
-      const wasDiamondUnlocked = this.diamondUnlocked;
-      if (diamondReady || reached18 || allDone) {
-        this.diamondUnlocked = true;
-      }
-      if (!this.isVisible || this.drag) return;
-      const now = performance.now();
-      this.markActivity(now);
-      this.clearTantrumState();
-      this.modalClosesSinceTantrum += 1;
-      this.sweat = false;
-      this.showNotes = false;
-      this.costume = this.getBaseCostume();
-
-      if (allDone) {
-        this.mode = 'celebrate';
-        this.pose = 'dance';
-        this.mood = 'stars';
-        this.reactionUntil = now + 5200;
-        this.spawnBurst(20, ['#FFFFFF', PALETTE.cyan, PALETTE.gold]);
-        this.say('TUTTE SVELATE!! 💎', { bg: PALETTE.gold, duration: 3600 });
-      } else if (this.diamondUnlocked && (!wasDiamondUnlocked || !gotyRevealed)) {
-        this.mode = 'celebrate';
-        this.pose = 'wave';
-        this.mood = 'stars';
-        this.reactionUntil = now + 4400;
-        this.spawnBurst(18, ['#FFFFFF', PALETTE.cyan, PALETTE.gold]);
-        this.say('PRONTO PER L\'ULTIMO REVEAL! 💎', { bg: PALETTE.gold, duration: 3600 });
-      } else if (gotyRevealed) {
-        this.mode = 'celebrate';
-        this.pose = 'wave';
-        this.mood = 'hype';
-        this.reactionUntil = now + 3800;
-        this.say('IL GRAN FINALE CI ASPETTA!', { bg: PALETTE.gold, duration: 3200 });
-      } else {
-        const isBestIndependent = categoryId === 'best-independent';
-        const shouldTantrum =
-          !document.hidden &&
-          ((isBestIndependent &&
-            (!this.hasDoneFirstMattaTantrum || now >= this.nextMattaTantrumEligibleAt - 8000)) ||
-            (now >= this.nextMattaTantrumEligibleAt &&
-              (this.modalClosesSinceTantrum >= 3 || Math.random() < 0.45)));
-        if (shouldTantrum && this.triggerMattaSpazialeTantrum(now)) {
-          return;
-        }
-        this.mode = 'idle';
-        this.pose = 'wave';
-        this.mood = 'happy';
-        this.reactionUntil = now + 2200;
-        this.nextIdleActionAt = now + 5500;
-        this.say(pickRandom(['AVANTI LA PROSSIMA!', 'CHI APRIAMO ORA?', 'AVANTI TUTTA!'], this.lastQuip), {
-          bg: '#FFFFFF',
-          duration: 2100
-        });
-      }
-    }
-
-    onAudioStateChange({ isShowRunning, isMuted }) {
-      if (!this.isVisible || this.drag) return;
-      if (this.inOutro && this.gtaOutro?.active) return;
-      const now = performance.now();
-      this.markActivity(now);
-      this.wakeIfSleeping(false);
-      this.clearTantrumState();
-      if (isMuted) {
-        this.mode = 'idle';
-        this.pose = 'idle';
-        this.mood = 'resigned';
-        this.showNotes = false;
-        this.reactionUntil = now + 2200;
-        this.say('MODALITÀ SILENZIO!', { bg: '#E8E3F5', duration: 2000 });
-      } else if (isShowRunning) {
-        this.mode = 'celebrate';
-        this.pose = 'dance';
-        this.mood = 'sing';
-        this.showNotes = true;
-        this.reactionUntil = now + 3800;
-        this.say('ECCO LA SIGLA! ♪', { bg: PALETTE.cyan, duration: 2400 });
-      } else {
-        this.showNotes = false;
-        this.pose = 'idle';
-        this.mood = 'happy';
-        this.say('PAUSA SIGLA!', { bg: '#FFFFFF', duration: 1800 });
-      }
-    }
-
-    onRevealAll({ diamondUnlocked = false } = {}) {
-      if (diamondUnlocked) {
-        this.diamondUnlocked = true;
-      }
-      if (!this.isVisible || this.drag) return;
-      const now = performance.now();
-      this.markActivity(now);
-      this.wakeIfSleeping(false);
-      this.clearTantrumState();
-      this.mode = 'celebrate';
-      this.pose = 'jump';
-      this.mood = this.diamondUnlocked ? 'stars' : 'shocked';
-      this.costume = this.getBaseCostume();
-      this.sweat = false;
-      this.airVy = 260;
-      this.reactionUntil = now + 4200;
-      this.spawnBurst(24, this.diamondUnlocked ? ['#FFFFFF', PALETTE.cyan, PALETTE.gold] : undefined);
-      this.say(this.diamondUnlocked ? 'TUTTI SVELATI!! 💎' : 'TUTTI SVELATI?! WOW!', {
-        bg: PALETTE.gold,
-        duration: 3200
-      });
-    }
-
-    onResetAll() {
-      this.diamondUnlocked = false;
-      if (!this.isVisible || this.drag) return;
-      const now = performance.now();
-      this.markActivity(now);
-      this.wakeIfSleeping(false);
-      this.clearTantrumState();
-      this.isModalOpen = false;
-      this.mode = 'celebrate';
-      this.pose = 'idle';
-      this.mood = 'dizzy';
-      this.costume = 'host';
-      this.showNotes = false;
-      this.sweat = false;
-      this.reactionUntil = now + 2600;
-      this.say('RESET! SI RICOMINCIA!', { bg: PALETTE.cyan, duration: 2600 });
-    }
-
-    runOutroAutonomy(now) {
-      if (this.isReducedMotion()) return;
-      const b = this.getBounds();
-      const userParkedRecently = now - this.lastUserParkedAt < 15000;
-      this.outroStepCount += 1;
-
-      // Alternate between looking at the video screen to comment on the song and dancing
-      const cycle = this.outroStepCount % 3;
-      if (cycle === 1 || (cycle === 0 && (userParkedRecently || Math.random() >= 0.3))) {
-        const videoCenterX = this.getOutroVideoCenterX();
-        this.flipX = videoCenterX < this.x;
-        this.mode = 'idle';
-        this.costume = this.getBaseCostume();
-        this.pose = cycle === 1 ? 'point' : 'idle';
-        this.mood = cycle === 1 ? 'hype' : 'love';
-        this.showNotes = true;
-        this.idleActionUntil = now + 4500;
-        this.nextIdleActionAt = now + 5400 + Math.random() * 2400;
-        this.say(this.pickOutroSongComment(), {
-          bg: cycle === 1 ? PALETTE.cyan : PALETTE.gold,
-          duration: 3800
-        });
-        return;
-      }
-
-      if (cycle === 0) {
-        const destX = clamp(lerp(b.minX + 12, this.viewportW * 0.45, Math.random()), b.minX, b.maxX);
-        const destY = clamp(this.getDefaultFloorY(), b.minY, b.maxY);
-        this.costume = this.getBaseCostume();
-        this.mood = 'happy';
-        this.showNotes = true;
-        this.walkTo(destX, destY, {
-          speed: 145,
-          onArrive: () => {
-            this.flipX = this.getOutroVideoCenterX() < this.x;
-            this.pose = 'dance';
-            this.mood = 'sing';
-            this.showNotes = true;
-            this.nextIdleActionAt = performance.now() + 4500;
-          }
-        });
-        this.nextIdleActionAt = now + 6800;
-        return;
-      }
-
-      this.mode = 'celebrate';
-      this.costume = this.getBaseCostume();
-      this.pose = 'dance';
-      this.mood = 'sing';
-      this.showNotes = true;
-      this.reactionUntil = now + 4000;
-      this.nextIdleActionAt = now + 4800 + Math.random() * 2200;
-      this.say(pickRandom(OUTRO_DANCE_QUIPS, this.lastQuip), { bg: PALETTE.gold, duration: 2800 });
-    }
-
-    runIdleAutonomy(now) {
-      if (this.isReducedMotion()) return;
-      if (this.inOutro) {
-        this.runOutroAutonomy(now);
-        return;
-      }
-      const b = this.getBounds();
-      const idleFor = now - this.lastActivityAt;
-      const userParkedRecently = now - this.lastUserParkedAt < 15000;
-
-      // Deep idle snooze if nobody touched anything for a while
-      if (idleFor > 38000 && !this.isModalOpen) {
-        this.mode = 'sleep';
-        this.pose = 'sit';
-        this.mood = 'sleepy';
-        this.costume = this.diamondUnlocked ? 'diamond' : 'none';
-        this.showNotes = false;
-        this.sweat = false;
-        this.nextSleepZAt = now + 600;
-        this.nextIdleActionAt = now + 9000;
-        if (Math.random() < 0.6) {
-          this.say('Zzz...', { bg: '#E8E3F5', duration: 2200 });
-        }
-        return;
-      }
-
-      if (
-        !this.isModalOpen &&
-        !document.hidden &&
-        now >= this.nextMattaTantrumEligibleAt &&
-        (!this.hasDoneFirstMattaTantrum ||
-          now >= this.nextMattaTantrumEligibleAt + 12000 ||
-          Math.random() < 0.55)
-      ) {
-        if (this.triggerMattaSpazialeTantrum(now)) {
-          return;
-        }
-      }
-
-      const roll = Math.random();
-
-      // Walk across the screen unless the user just manually placed him somewhere
-      if (!userParkedRecently && roll < 0.44) {
-        let destX;
-        let destY;
-        if (this.isModalOpen) {
-          const leftSide = this.x > this.viewportW * 0.5;
-          destX = leftSide
-            ? clamp(b.minX + Math.random() * 56, b.minX, b.maxX)
-            : clamp(b.maxX - Math.random() * 56, b.minX, b.maxX);
-          destY = clamp(this.getDefaultFloorY(), b.minY, b.maxY);
-        } else {
-          const onLeftHalf = this.x < this.viewportW * 0.5;
-          destX = onLeftHalf
-            ? lerp(this.viewportW * 0.58, b.maxX, Math.random())
-            : lerp(b.minX, this.viewportW * 0.42, Math.random());
-          destY = clamp(this.getDefaultFloorY() - Math.random() * 24, b.minY, b.maxY);
-        }
-
-        const speed = 115 + Math.random() * 60;
-        this.costume = this.getBaseCostume();
-        this.mood = 'happy';
-        this.showNotes = Math.random() < 0.3;
-        this.walkTo(destX, destY, {
-          speed,
-          onArrive: () => {
-            this.pose = Math.random() < 0.45 ? 'sit' : 'idle';
-            this.showNotes = false;
-            this.nextIdleActionAt = performance.now() + 5500 + Math.random() * 5000;
-          }
-        });
-        if (Math.random() < 0.45) {
-          this.say('Faccio due passi...', { bg: '#FFFFFF', duration: 2200 });
-        }
-        this.nextIdleActionAt = now + 9000;
-        return;
-      }
-
-      if (roll < 0.66 && !this.diamondUnlocked) {
-        const cosplay = pickRandom(IDLE_COSPLAYS);
-        this.mode = 'idle';
-        this.costume = cosplay.costume;
-        this.mood = cosplay.mood;
-        this.pose = cosplay.pose;
-        this.showNotes = false;
-        this.idleActionUntil = now + 4600;
-        this.nextIdleActionAt = now + 6800 + Math.random() * 4000;
-        this.say(cosplay.text, { bg: PALETTE.gold, duration: 2800 });
-        return;
-      }
-
-      if (roll < 0.84) {
-        this.mode = 'idle';
-        this.costume = this.getBaseCostume();
-        this.pose = 'dance';
-        this.mood = 'sing';
-        this.showNotes = true;
-        this.idleActionUntil = now + 4200;
-        this.nextIdleActionAt = now + 6500 + Math.random() * 3500;
-        this.say('♪ PizzArcade Awards! ♪', { bg: PALETTE.cyan, duration: 2600 });
-        return;
-      }
-
-      this.mode = 'idle';
-      this.costume = this.getBaseCostume();
-      this.pose = Math.random() < 0.5 ? 'sit' : 'wave';
-      this.mood = Math.random() < 0.4 ? 'love' : 'happy';
-      this.showNotes = false;
-      this.idleActionUntil = now + 4000;
-      this.nextIdleActionAt = now + 6500 + Math.random() * 4000;
-      this.say(pickRandom(IDLE_CHILL_QUIPS, this.lastQuip), { bg: '#FFFFFF', duration: 2800 });
-    }
-
     updateParticles(dt) {
       for (let i = this.particles.length - 1; i >= 0; i--) {
         const p = this.particles[i];
@@ -2664,199 +1971,153 @@
       this.elapsed += dt;
       this.squash = lerp(this.squash, 0, Math.min(1, dt * 10));
 
-      if (this.mode === 'grabbed' && this.drag) {
-        if (!this.drag.moved && now - this.drag.startTime > 240) {
-          this.drag.moved = true;
-          if (this.gtaOutro?.active) {
-            this.cancelGtaOutroSketch();
-          }
-          this.applyCarryStyle(this.drag.flavor);
-          this.say(pickRandom(CARRY_QUIPS[this.drag.flavor], this.lastQuip), {
-            bg: this.drag.flavor === 'resigned' ? '#E8E3F5' : PALETTE.gold,
-            duration: 2400
-          });
-        }
-        const targetAir = this.drag.pointerType === 'touch' ? 30 : 18;
-        this.airHeight = lerp(this.airHeight, targetAir, Math.min(1, dt * 14));
-        const targetTilt = clamp(-this.drag.vx * 0.0005, -0.4, 0.4);
-        const squirm = this.drag.flavor === 'struggle' ? Math.sin(this.elapsed * 22) * 0.14 : 0;
-        this.rot = lerp(this.rot, targetTilt + squirm, Math.min(1, dt * 14));
-        this.dangleSwing = lerp(this.dangleSwing, clamp(-this.drag.vx * 0.0014, -1, 1), Math.min(1, dt * 10));
-      } else {
-        // Vertical air hop & soft landing physics
-        if (this.airHeight > 0 || this.airVy > 0) {
-          this.airHeight += this.airVy * dt;
-          this.airVy -= 980 * dt;
-          if (this.airHeight <= 0) {
-            this.airHeight = 0;
-            this.airVy = 0;
-            this.squash = 0.22;
-            if (this.mode === 'dropping') {
-              this.mode = 'idle';
-              this.spawnDust(3);
-            }
-          }
-        }
-
-        // Smooth walking toward target destination
-        if (this.targetX !== null && this.targetY !== null) {
-          const dx = this.targetX - this.x;
-          const dy = this.targetY - this.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist < 4) {
-            this.x = this.targetX;
-            this.y = this.targetY;
-            this.vx = 0;
-            this.vy = 0;
-            this.targetX = null;
-            this.targetY = null;
-            this.rot = lerp(this.rot, 0, Math.min(1, dt * 12));
-            const cb = this.onArriveCallback;
-            this.onArriveCallback = null;
-            if (this.mode === 'walk') {
-              this.mode = 'idle';
-              this.pose = 'idle';
-            }
-            if (cb) cb();
-          } else {
-            const maxSpeed = this.walkSpeed || 155;
-            const slowFactor = clamp(dist / 36, 0.28, 1);
-            const targetSpeed = maxSpeed * slowFactor;
-            const desiredVx = (dx / dist) * targetSpeed;
-            const desiredVy = (dy / dist) * targetSpeed;
-            this.vx = lerp(this.vx, desiredVx, Math.min(1, dt * 10));
-            this.vy = lerp(this.vy, desiredVy, Math.min(1, dt * 10));
-
-            const prevX = this.x;
-            const prevY = this.y;
-            this.x += this.vx * dt;
-            this.y += this.vy * dt;
-
-            const stepDist = Math.hypot(this.x - prevX, this.y - prevY);
-            this.walkPhase += stepDist * 0.135;
-
-            const nextFlip = dx < -1.5 ? true : dx > 1.5 ? false : this.flipX;
-            if (nextFlip !== this.flipX) {
-              this.squash = 0.14;
-              this.flipX = nextFlip;
-            }
-
-            const stepIdx = Math.floor(this.walkPhase / Math.PI);
-            if (stepIdx !== this.lastStepIndex) {
-              this.lastStepIndex = stepIdx;
-              this.spawnDust(1);
-            }
-
-            this.pose = this.walkPose || 'walk';
-            const leanDiv = this.pose === 'run' ? 1400 : 2200;
-            this.rot = lerp(this.rot, clamp(this.vx / leanDiv, -0.18, 0.18), Math.min(1, dt * 10));
-          }
-        } else {
-          this.vx = lerp(this.vx, 0, Math.min(1, dt * 12));
-          this.vy = lerp(this.vy, 0, Math.min(1, dt * 12));
-          const targetRot =
-            this.mode === 'tantrum' && !this.isReducedMotion()
-              ? Math.sin(this.elapsed * 28) * 0.11
-              : this.mode === 'celebrate' && this.pose === 'dance'
-                ? Math.sin(this.elapsed * 9) * 0.08
-                : 0;
-          this.rot = lerp(this.rot, targetRot, Math.min(1, dt * 10));
-        }
-
-        if (this.mode === 'tantrum') {
-          if (!this.isReducedMotion() && now >= this.nextTantrumStompAt && this.airHeight <= 0) {
-            this.airVy = 155;
-            this.squash = 0.2;
-            this.spawnDust(2);
-            this.nextTantrumStompAt = now + 520;
-          }
-          if (!this.isReducedMotion() && now >= this.nextTantrumParticleAt) {
-            this.spawnTantrumNoise();
-            this.nextTantrumParticleAt = now + 430;
-          }
-        }
-
-        if (this.inOutro) {
-          const outroT = Math.max(0, Number(this.getOutroClipTime()) || 0);
-          const timeOnOutroMs = now - (this.outroEnteredAt || now);
-          this.updateGtaOutro(dt, now);
-          if (!this.sofa.active && !this.gtaOutro?.active && (outroT >= 120 || timeOnOutroMs >= 120000)) {
-            this.startOutroSofaSketch(now);
-          }
-          this.updateSofa(dt, now);
-
-          if (!this.drag && !this.gtaOutro?.active) {
-            if (outroT < 101 || outroT >= 126) {
-              this.reactedOutroMattaSlot = false;
-            } else if (outroT >= 111.0 && outroT < 116.0 && !this.reactedOutroMattaSlot) {
-              this.reactedOutroMattaSlot = true;
-              this.targetX = null;
-              this.targetY = null;
-              this.onArriveCallback = null;
-              this.clearTantrumState();
-              this.flipX = this.getOutroVideoCenterX() < this.x;
-              this.mode = 'celebrate';
-              this.pose = 'jump';
-              this.mood = 'stars';
-              this.costume = this.getBaseCostume();
-              this.showNotes = true;
-              this.reactionUntil = now + 4200;
-              this.nextIdleActionAt = now + 4600;
-              if (!this.isReducedMotion()) {
-                this.airVy = 215;
-                this.squash = 0.24;
-                this.spawnBurst(18, [PALETTE.cyan, PALETTE.gold, PALETTE.coral]);
-              }
-              this.say('ECCO MATTA SPAZIALE 2!! MATTARELLA REVENGE!! 🃏👽', {
-                bg: PALETTE.gold,
-                duration: 4200,
-                loud: true
-              });
-            }
-          }
-        }
-
-        // Reaction expiry -> settle peacefully back to idle
-        if (
-          !this.gtaOutro?.active &&
-          (this.mode === 'celebrate' || this.mode === 'suspense' || this.mode === 'tantrum') &&
-          this.reactionUntil > 0 &&
-          now > this.reactionUntil
-        ) {
-          this.clearTantrumState();
-          this.mode = 'idle';
-          this.pose = 'idle';
-          this.mood = 'happy';
-          this.costume = this.getBaseCostume();
-          this.sweat = false;
-          this.showNotes = false;
-          this.reactionUntil = 0;
-        }
-
-        if (this.mode === 'idle' && this.idleActionUntil > 0 && now > this.idleActionUntil) {
-          this.pose = 'idle';
-          this.mood = 'happy';
-          this.costume = this.getBaseCostume();
-          this.showNotes = false;
-          this.idleActionUntil = 0;
-        }
-
-        if (this.mode === 'sleep' && now > (this.nextSleepZAt || 0)) {
-          this.nextSleepZAt = now + 1150;
-          this.spawnSleepZ();
-        }
-
-        if (
-          (this.mode === 'idle' || this.mode === 'sleep') &&
-          this.targetX === null &&
-          now > this.nextIdleActionAt
-        ) {
-          this.runIdleAutonomy(now);
+      if (this.airHeight > 0 || this.airVy > 0) {
+        this.airHeight += this.airVy * dt;
+        this.airVy -= 980 * dt;
+        if (this.airHeight <= 0) {
+          this.airHeight = 0;
+          this.airVy = 0;
+          this.squash = 0.22;
         }
       }
 
+      if (this.targetResolver) {
+        const pt = this.targetResolver();
+        const b = this.getBounds();
+        this.targetX = clamp(pt.x, b.minX, b.maxX);
+        this.targetY = clamp(pt.y, b.minY, b.maxY);
+      }
+
+      if (this.targetX !== null && this.targetY !== null) {
+        const dx = this.targetX - this.x;
+        const dy = this.targetY - this.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 6) {
+          this.x = this.targetX;
+          this.y = this.targetY;
+          this.vx = 0;
+          this.vy = 0;
+          this.rot = lerp(this.rot, 0, Math.min(1, dt * 12));
+          if (this.mode === 'walk') {
+            this.mode = 'idle';
+            this.pose = 'idle';
+          }
+          this.finishPendingWalk();
+        } else {
+          const maxSpeed = this.walkSpeed || 220;
+          const slowFactor = clamp(dist / 36, 0.3, 1);
+          const targetSpeed = maxSpeed * slowFactor;
+          const desiredVx = (dx / dist) * targetSpeed;
+          const desiredVy = (dy / dist) * targetSpeed;
+          this.vx = lerp(this.vx, desiredVx, Math.min(1, dt * 11));
+          this.vy = lerp(this.vy, desiredVy, Math.min(1, dt * 11));
+
+          const prevX = this.x;
+          const prevY = this.y;
+          this.x += this.vx * dt;
+          this.y += this.vy * dt;
+
+          const stepDist = Math.hypot(this.x - prevX, this.y - prevY);
+          this.walkPhase += stepDist * 0.135;
+
+          const nextFlip = dx < -1.5 ? true : dx > 1.5 ? false : this.flipX;
+          if (nextFlip !== this.flipX) {
+            this.squash = 0.14;
+            this.flipX = nextFlip;
+          }
+
+          const stepIdx = Math.floor(this.walkPhase / Math.PI);
+          if (stepIdx !== this.lastStepIndex) {
+            this.lastStepIndex = stepIdx;
+            this.spawnDust(1);
+          }
+
+          this.pose = this.walkPose || 'walk';
+          const leanDiv = this.pose === 'run' ? 1400 : 2200;
+          this.rot = lerp(this.rot, clamp(this.vx / leanDiv, -0.18, 0.18), Math.min(1, dt * 10));
+        }
+      } else {
+        this.vx = lerp(this.vx, 0, Math.min(1, dt * 12));
+        this.vy = lerp(this.vy, 0, Math.min(1, dt * 12));
+        const targetRot =
+          this.mode === 'tantrum' && !this.isReducedMotion()
+            ? Math.sin(this.elapsed * 28) * 0.11
+            : this.mode === 'celebrate' && this.pose === 'dance'
+              ? Math.sin(this.elapsed * 9) * 0.08
+              : 0;
+        this.rot = lerp(this.rot, targetRot, Math.min(1, dt * 10));
+      }
+
+      if (this.mode === 'tantrum') {
+        if (!this.isReducedMotion() && now >= this.nextTantrumStompAt && this.airHeight <= 0) {
+          this.airVy = 155;
+          this.squash = 0.2;
+          this.spawnDust(2);
+          this.nextTantrumStompAt = now + 520;
+        }
+        if (!this.isReducedMotion() && now >= this.nextTantrumParticleAt) {
+          this.spawnTantrumNoise();
+          this.nextTantrumParticleAt = now + 430;
+        }
+      }
+
+      if (this.inOutro) {
+        const outroT = Math.max(0, Number(this.getOutroClipTime()) || 0);
+        const timeOnOutroMs = now - (this.outroEnteredAt || now);
+        this.updateGtaOutro(dt, now);
+        if (!this.sofa.active && !this.gtaOutro?.active && (outroT >= 120 || timeOnOutroMs >= 120000)) {
+          this.startOutroSofaSketch(now);
+        }
+        this.updateSofa(dt, now);
+
+        if (!this.gtaOutro?.active) {
+          if (outroT < 101 || outroT >= 126) {
+            this.reactedOutroMattaSlot = false;
+          } else if (outroT >= 111.0 && outroT < 116.0 && !this.reactedOutroMattaSlot) {
+            this.reactedOutroMattaSlot = true;
+            this.finishPendingWalk();
+            this.clearTantrumState();
+            this.flipX = this.getOutroVideoCenterX() < this.x;
+            this.mode = 'celebrate';
+            this.pose = 'jump';
+            this.mood = 'stars';
+            this.costume = this.getBaseCostume();
+            this.showNotes = true;
+            this.reactionUntil = now + 4200;
+            this.nextOutroActionAt = now + 4600;
+            if (!this.isReducedMotion()) {
+              this.airVy = 215;
+              this.squash = 0.24;
+              this.spawnBurst(18, [PALETTE.cyan, PALETTE.gold, PALETTE.coral]);
+            }
+            this.say('ECCO MATTA SPAZIALE 2!! MATTARELLA REVENGE!! 🃏👽', {
+              bg: PALETTE.gold,
+              duration: 4200,
+              loud: true
+            });
+          } else if (this.mode === 'idle' && this.targetX === null && now > this.nextOutroActionAt) {
+            this.runOutroAutonomy(now);
+          }
+        }
+      }
+
+      if (
+        !this.gtaOutro?.active &&
+        (this.mode === 'celebrate' || this.mode === 'suspense' || this.mode === 'tantrum') &&
+        this.reactionUntil > 0 &&
+        now > this.reactionUntil
+      ) {
+        this.clearTantrumState();
+        this.mode = 'idle';
+        this.pose = 'idle';
+        this.mood = 'happy';
+        this.costume = this.getBaseCostume();
+        this.sweat = false;
+        this.showNotes = false;
+        this.reactionUntil = 0;
+      }
+
       this.updateParticles(dt);
-      this.syncHitboxGeometry();
     }
 
     drawParticles(ctx) {
@@ -2876,14 +2137,6 @@
           ctx.lineWidth = 1.5;
           ctx.fillRect(-p.r * 0.7, -p.r * 0.45, p.r * 1.4, p.r * 0.9);
           ctx.strokeRect(-p.r * 0.7, -p.r * 0.45, p.r * 1.4, p.r * 0.9);
-        } else if (p.kind === 'zzz') {
-          ctx.fillStyle = p.color;
-          ctx.strokeStyle = INK;
-          ctx.lineWidth = 3;
-          ctx.font = `900 ${Math.round(p.r)}px "Barlow Condensed", sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.strokeText('Z', p.x, p.y);
-          ctx.fillText('Z', p.x, p.y);
         } else if (p.kind === 'shout') {
           ctx.translate(p.x, p.y);
           ctx.rotate(p.rot);
@@ -2918,7 +2171,7 @@
       drawComicBurst(ctx, bx, by, burstR + pulse, this.tantrumBurst.label, this.tantrumBurst.bg, tilt, '#FFFFFF');
     }
 
-    drawSpeechBubbleBox(ctx, bubble, anchorX, anchorY, scale, now, { headOffset = 66, maxW = 268 } = {}) {
+    drawSpeechBubbleBox(ctx, bubble, anchorX, anchorY, scale, now, { headOffset = 66, maxW = 320 } = {}) {
       if (!bubble || !bubble.text || now > bubble.until) return;
 
       const isLoud = Boolean(bubble.loud);
@@ -2932,9 +2185,9 @@
 
       const fontSize = isLoud
         ? (this.viewportW < 520 ? 17 : 20)
-        : (this.viewportW < 520 ? 15 : 17);
+        : (this.viewportW < 520 ? 15 : 18);
       ctx.font = `${isLoud ? 900 : 800} ${fontSize}px "Barlow Condensed", "Source Sans 3", sans-serif`;
-      const maxBubbleW = Math.min(isLoud ? 316 : maxW, this.viewportW - 24);
+      const maxBubbleW = Math.min(isLoud ? 344 : maxW, this.viewportW - 24);
       const lines = wrapBubbleText(ctx, bubble.text, maxBubbleW - 26);
       const widestLine = lines.reduce(
         (maxWLine, line) => Math.max(maxWLine, ctx.measureText(line).width),
@@ -2973,7 +2226,6 @@
       roundRectPath(ctx, bx, by, w, h, 12);
       strokeAndFill(ctx, bubble.bg, isLoud ? 3.5 : 3);
 
-      // Tail pointing toward character's mouth/head
       const tailX = clamp(anchorX, bx + 18, bx + w - 18);
       ctx.beginPath();
       if (placeBelow) {
@@ -2993,7 +2245,6 @@
       ctx.lineJoin = 'round';
       ctx.stroke();
 
-      // Cover inner stroke seam
       ctx.fillStyle = bubble.bg;
       ctx.fillRect(bx + 3, by + 3, w - 6, h - 6);
 
@@ -3027,7 +2278,6 @@
           : 0;
       const renderY = this.y - this.airHeight - walkBob - idleBreath;
 
-      // Ground shadow reacts smoothly to height above the floor/ledge
       const shadowDrop = (this.airHeight + walkBob) / s;
       const shadowY = 74 + shadowDrop;
       const shadowScale = clamp(1 - shadowDrop / 140, 0.52, 1);
@@ -3052,7 +2302,6 @@
           t: this.isReducedMotion() ? 0 : this.elapsed,
           flipX: this.flipX,
           walkPhase: this.walkPhase,
-          dangleSwing: this.dangleSwing,
           shadowY,
           shadowScale,
           shadowAlpha,

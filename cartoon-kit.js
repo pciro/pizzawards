@@ -2540,7 +2540,7 @@
   }
 
   class CartoonClipPlayer {
-    constructor({ canvas, storyDuration, bpm = 139.1, scenes, lyricCues, getTimeState, onUpdate }) {
+    constructor({ canvas, storyDuration, bpm = 139.1, scenes, lyricCues, getTimeState, onUpdate, loop = true, onEnded = null }) {
       this.canvas = canvas;
       this.ctx = canvas ? canvas.getContext('2d') : null;
       this.storyDuration = Number(storyDuration) > 0 ? Number(storyDuration) : 168.048;
@@ -2549,15 +2549,19 @@
       this.lyricCues = Array.isArray(lyricCues) ? lyricCues : [];
       this.getTimeState = typeof getTimeState === 'function' ? getTimeState : null;
       this.onUpdate = typeof onUpdate === 'function' ? onUpdate : null;
+      this.loop = loop !== false;
+      this.onEnded = typeof onEnded === 'function' ? onEnded : null;
 
       this.isRunning = false;
       this.rafId = null;
+      this.reducedTimerId = null;
       this.captionsEnabled = true;
       this.fallbackTime = 0;
       this.lastFrameTs = null;
       this.lastSceneId = null;
       this.lastUiSyncTs = 0;
       this.reducedMotion = false;
+      this.hasEnded = false;
     }
 
     setReducedMotion(reduced) {
@@ -2573,11 +2577,15 @@
 
     seekFallback(seconds) {
       const dur = this.storyDuration;
-      const wrapped = ((Number(seconds) || 0) % dur + dur) % dur;
-      this.fallbackTime = wrapped;
+      const raw = Number(seconds) || 0;
+      const target = this.loop
+        ? ((raw % dur) + dur) % dur
+        : clamp(raw, 0, Math.max(0, dur - 0.05));
+      this.fallbackTime = target;
+      this.hasEnded = false;
       this.lastFrameTs = performance.now();
       if (!this.isRunning || this.reducedMotion) {
-        this.renderAt(wrapped);
+        this.renderAt(target);
       }
     }
 
@@ -2604,17 +2612,18 @@
         audioState && audioState.duration > 0 ? audioState.duration : this.storyDuration;
 
       if (audioState && audioState.active && audioState.playing) {
-        this.fallbackTime = audioState.currentTime % duration;
+        this.fallbackTime = this.loop ? audioState.currentTime % duration : Math.min(audioState.currentTime, duration);
         return { time: this.fallbackTime, duration, syncedToAudio: true };
       }
-      return { time: this.fallbackTime % duration, duration, syncedToAudio: false };
+      const time = this.loop ? this.fallbackTime % duration : Math.min(this.fallbackTime, duration);
+      return { time, duration, syncedToAudio: false };
     }
 
     renderAt(timeSec) {
       if (!this.syncCanvasSize()) return null;
       const ctx = this.ctx;
       const dur = this.storyDuration;
-      const t = ((timeSec % dur) + dur) % dur;
+      const t = this.loop ? ((timeSec % dur) + dur) % dur : clamp(timeSec, 0, Math.max(0, dur - 0.01));
       const scene = findTimedEntry(this.scenes, t);
       if (!scene) return null;
 
@@ -2643,6 +2652,23 @@
       return scene;
     }
 
+    finishSinglePlay(duration) {
+      this.fallbackTime = duration;
+      if (this.onUpdate) {
+        this.onUpdate({
+          currentTime: duration,
+          duration,
+          sceneLabel: this.scenes[this.scenes.length - 1]?.label || '',
+          syncedToAudio: false
+        });
+      }
+      this.stop();
+      if (!this.hasEnded) {
+        this.hasEnded = true;
+        this.onEnded?.();
+      }
+    }
+
     tick(now) {
       if (!this.isRunning) return;
 
@@ -2659,12 +2685,18 @@
       let currentTime;
       let syncedToAudio = false;
       if (audioState && audioState.active && audioState.playing) {
-        currentTime = audioState.currentTime % duration;
+        currentTime = this.loop ? audioState.currentTime % duration : Math.min(audioState.currentTime, duration);
         this.fallbackTime = currentTime;
         syncedToAudio = true;
       } else {
         if (!this.reducedMotion) {
-          this.fallbackTime = (this.fallbackTime + dt) % duration;
+          const nextTime = this.fallbackTime + dt;
+          if (!this.loop && nextTime >= duration) {
+            this.renderAt(duration - 0.01);
+            this.finishSinglePlay(duration);
+            return;
+          }
+          this.fallbackTime = this.loop ? nextTime % duration : nextTime;
         }
         currentTime = this.fallbackTime;
       }
@@ -2690,6 +2722,7 @@
     start() {
       if (!this.canvas || !this.ctx || this.isRunning) return;
       this.isRunning = true;
+      this.hasEnded = false;
       this.lastFrameTs = performance.now();
       this.lastSceneId = null;
 
@@ -2704,6 +2737,33 @@
             syncedToAudio
           });
         }
+        if (!this.loop) {
+          this.reducedTimerId = window.setInterval(() => {
+            if (!this.isRunning) return;
+            const audioState = this.getTimeState ? this.getTimeState() : null;
+            const dur = audioState && audioState.duration > 0 ? audioState.duration : this.storyDuration;
+            if (audioState && audioState.active && audioState.playing) {
+              this.fallbackTime = Math.min(audioState.currentTime, dur);
+            } else {
+              this.fallbackTime += 0.25;
+              if (this.fallbackTime >= dur) {
+                this.finishSinglePlay(dur);
+                return;
+              }
+            }
+            const nextScene = findTimedEntry(this.scenes, this.fallbackTime);
+            if (nextScene && nextScene.id !== this.lastSceneId) {
+              this.lastSceneId = nextScene.id;
+              this.renderAt(this.fallbackTime);
+            }
+            this.onUpdate?.({
+              currentTime: this.fallbackTime,
+              duration: dur,
+              sceneLabel: nextScene ? nextScene.label : '',
+              syncedToAudio: Boolean(audioState && audioState.active && audioState.playing)
+            });
+          }, 250);
+        }
         return;
       }
 
@@ -2715,6 +2775,10 @@
       if (this.rafId !== null) {
         cancelAnimationFrame(this.rafId);
         this.rafId = null;
+      }
+      if (this.reducedTimerId !== null) {
+        clearInterval(this.reducedTimerId);
+        this.reducedTimerId = null;
       }
       this.lastFrameTs = null;
     }

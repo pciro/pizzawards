@@ -6,12 +6,12 @@
   <title>Pizzarcade Awards 2026 — I Vincitori</title>
   <meta
     name="description"
-    content="Tutti i vincitori dei Pizzarcade Awards 2026 scelti dalla community: clicca ogni categoria in stile The Game Awards per svelare il verdetto."
+    content="Tutti i vincitori dei Pizzarcade Awards 2026 scelti dalla community: guarda la cerimonia digitale presentata da Pizzino e consulta i risultati."
   />
   <meta property="og:title" content="Pizzarcade Awards 2026 — I Vincitori" />
   <meta
     property="og:description"
-    content="Quest'anno la giuria siamo noi! Svela i vincitori delle 19 categorie dei Pizzarcade Awards 2026."
+    content="Quest'anno la giuria siamo noi! Tutti i vincitori delle 19 categorie dei Pizzarcade Awards 2026."
   />
   <meta property="og:image" content="https://awards.pizzarcade.it/assets/pizzarcade-logo.jpeg" />
   <meta property="og:url" content="https://awards.pizzarcade.it/" />
@@ -26,161 +26,8 @@
   />
   <link rel="stylesheet" href="./styles.css" />
 </head>
-<body class="curtain-open">
-  <!-- Countdown Gate (Locked until Thursday 10 Dec 2026, 12:00 Italian Time) -->
-  <div
-    class="stage-curtain stage-curtain--countdown is-open"
-    id="countdownGate"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="countdownTitle"
-  >
-    <div class="stage-curtain__backdrop" aria-hidden="true">
-      <div class="stage-curtain__beam stage-curtain__beam--left"></div>
-      <div class="stage-curtain__beam stage-curtain__beam--right"></div>
-      <svg class="stage-curtain__echo" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" fill="none">
-        <path d="M600 40 L1060 400 L600 760 L140 400 Z" stroke="#FFC93C" stroke-width="1.2" stroke-opacity="0.18" />
-        <path d="M600 -20 L1180 400 L600 820 L20 400 Z" stroke="#FF5B3D" stroke-width="1" stroke-opacity="0.12" />
-        <circle cx="600" cy="400" r="240" stroke="#E5B85C" stroke-width="1" stroke-dasharray="6 10" stroke-opacity="0.22" />
-      </svg>
-      <canvas class="stage-curtain__particles" id="countdownParticlesCanvas"></canvas>
-    </div>
-
-    <div class="stage-curtain__topbar">
-      <div class="stage-curtain__brand-pill">
-        <span class="live-pulse-dot" aria-hidden="true"></span>
-        <span>CONTO ALLA ROVESCIA &bull; SHOW CHIUSO FINO AL VIA</span>
-      </div>
-      <div class="countdown-date-pill">
-        <span>GIOVED&Igrave; 10 DIC &bull; ORE 12:00 (IT)</span>
-      </div>
-    </div>
-
-    <div class="stage-curtain__center stage-curtain__center--countdown">
-      <div class="pizza-hourglass pizza-hourglass--countdown" aria-hidden="true">
-        <span class="pizza-hourglass__halo"></span>
-        <span class="pizza-hourglass__ring"></span>
-        <svg class="pizza-hourglass__svg" viewBox="0 0 140 164" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <clipPath id="cdHgTopClip">
-              <path d="M40 22 L100 22 C100 50 74 68 72 80 L68 80 C66 68 40 50 40 22 Z" />
-            </clipPath>
-            <clipPath id="cdHgBottomClip">
-              <path d="M40 142 L100 142 C100 114 74 96 72 84 L68 84 C66 96 40 114 40 142 Z" />
-            </clipPath>
-            <linearGradient id="cdHgFrameGold" x1="28" y1="10" x2="112" y2="154" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#FFD670" />
-              <stop offset="0.5" stop-color="#E5B85C" />
-              <stop offset="1" stop-color="#FF5B3D" />
-            </linearGradient>
-            <linearGradient id="cdHgGlassFill" x1="70" y1="20" x2="70" y2="144" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#2B2145" stop-opacity="0.72" />
-              <stop offset="0.5" stop-color="#141022" stop-opacity="0.88" />
-              <stop offset="1" stop-color="#2B2145" stop-opacity="0.72" />
-            </linearGradient>
-          </defs>
-
-          <g class="pizza-hg__spinner">
-            <path
-              d="M38 20 L102 20 C102 51 75 70 73 82 C75 94 102 113 102 144 L38 144 C38 113 65 94 67 82 C65 70 38 51 38 20 Z"
-              fill="url(#cdHgGlassFill)"
-              stroke="rgba(255, 214, 112, 0.52)"
-              stroke-width="2"
-            />
-            <g clip-path="url(#cdHgTopClip)">
-              <g class="pizza-hg__top-fill">
-                <path d="M38 20 L102 20 L70 81 Z" fill="#FF5B3D" />
-                <path d="M41 26 L99 26 L70 79 Z" fill="#FFC93C" opacity="0.9" />
-                <path d="M38 20 L102 20 L98 29 L42 29 Z" fill="#E59A38" />
-                <rect x="38" y="20" width="64" height="3" fill="#FFD670" />
-                <rect x="56" y="37" width="6" height="6" fill="#131020" />
-                <rect x="58" y="39" width="2" height="2" fill="#35E6C9" />
-                <rect x="75" y="42" width="6" height="6" fill="#131020" />
-                <rect x="77" y="44" width="2" height="2" fill="#FF5B3D" />
-                <rect x="67" y="57" width="5" height="5" fill="#131020" />
-                <rect x="69" y="59" width="1.8" height="1.8" fill="#35E6C9" />
-              </g>
-            </g>
-            <g clip-path="url(#cdHgBottomClip)">
-              <g class="pizza-hg__bottom-fill">
-                <path d="M102 144 L38 144 L70 83 Z" fill="#FF5B3D" />
-                <path d="M99 138 L41 138 L70 85 Z" fill="#FFC93C" opacity="0.9" />
-                <path d="M102 144 L38 144 L42 135 L98 135 Z" fill="#E59A38" />
-                <rect x="38" y="141" width="64" height="3" fill="#FFD670" />
-                <rect x="78" y="121" width="6" height="6" fill="#131020" />
-                <rect x="80" y="123" width="2" height="2" fill="#35E6C9" />
-                <rect x="59" y="116" width="6" height="6" fill="#131020" />
-                <rect x="61" y="118" width="2" height="2" fill="#FF5B3D" />
-                <rect x="68" y="102" width="5" height="5" fill="#131020" />
-                <rect x="69.2" y="103.2" width="1.8" height="1.8" fill="#35E6C9" />
-              </g>
-              <g class="pizza-hg__stream">
-                <rect x="69" y="83" width="2" height="54" fill="#FFC93C" opacity="0.72" />
-                <rect class="pizza-hg__drop pizza-hg__drop--1" x="68" y="84" width="4" height="4" fill="#FFD670" />
-                <rect class="pizza-hg__drop pizza-hg__drop--2" x="68.5" y="84" width="3" height="3" fill="#FF5B3D" />
-                <rect class="pizza-hg__drop pizza-hg__drop--3" x="68" y="84" width="4" height="4" fill="#35E6C9" />
-              </g>
-            </g>
-            <path d="M46 28 C47 47 58 63 66 76" stroke="rgba(255, 255, 255, 0.28)" stroke-width="2" stroke-linecap="round" />
-            <path d="M46 136 C47 117 58 101 66 88" stroke="rgba(255, 255, 255, 0.18)" stroke-width="2" stroke-linecap="round" />
-            <rect x="33" y="20" width="3" height="124" rx="1.5" fill="rgba(229, 184, 92, 0.45)" />
-            <rect x="104" y="20" width="3" height="124" rx="1.5" fill="rgba(229, 184, 92, 0.45)" />
-            <rect x="26" y="10" width="88" height="10" rx="5" fill="url(#cdHgFrameGold)" />
-            <rect x="26" y="144" width="88" height="10" rx="5" fill="url(#cdHgFrameGold)" />
-            <rect x="34" y="13" width="72" height="2" rx="1" fill="#FFF3C4" opacity="0.65" />
-            <rect x="34" y="149" width="72" height="2" rx="1" fill="#FFF3C4" opacity="0.65" />
-          </g>
-        </svg>
-      </div>
-
-      <span class="curtain-eyebrow">COMMUNITY EDITION &bull; PIZZARCADE</span>
-      <h1 class="curtain-title" id="countdownTitle">
-        <span class="curtain-title__top">PIZZARCADE</span>
-        <span class="curtain-title__accent">AWARDS 2026</span>
-      </h1>
-
-      <p class="curtain-subtitle countdown-subtitle">
-        Lo Show dei PizzArcade Awards 2026 si sbloccher&agrave;
-        <strong>gioved&igrave; 10 dicembre dopo le 12:00</strong> (ora italiana).<br />
-        Fino a quel momento puoi gi&agrave; votare la tua schedina per tutte le 19 categorie!
-      </p>
-
-      <div class="countdown-grid" role="timer" aria-live="off" aria-label="Tempo rimanente all'apertura dello show">
-        <div class="countdown-box">
-          <span class="countdown-box__value" id="cdDays">00</span>
-          <span class="countdown-box__label">Giorni</span>
-        </div>
-        <div class="countdown-box">
-          <span class="countdown-box__value" id="cdHours">00</span>
-          <span class="countdown-box__label">Ore</span>
-        </div>
-        <div class="countdown-box">
-          <span class="countdown-box__value" id="cdMinutes">00</span>
-          <span class="countdown-box__label">Minuti</span>
-        </div>
-        <div class="countdown-box countdown-box--seconds">
-          <span class="countdown-box__value" id="cdSeconds">00</span>
-          <span class="countdown-box__label">Secondi</span>
-        </div>
-      </div>
-
-      <div class="curtain-actions">
-        <a href="./vota.html" class="btn btn--gold btn--curtain-play">
-          &#9733; VOTA ORA LA TUA SCHEDINA
-        </a>
-        <a
-          href="https://www.pizzarcade.it/pizzarcade-awards-2026-questanno-la-giuria-siamo-noi/"
-          class="btn btn--outline"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Articolo Ufficiale
-        </a>
-      </div>
-    </div>
-  </div>
-
-  <!-- Pre-Show Intro Curtain (Covers awards screen until Play is pressed) -->
+<body>
+  <!-- Pre-Show Intro Curtain (Plays once on first visit, skippable) -->
   <div
     class="stage-curtain stage-curtain--intro"
     id="introOverlay"
@@ -203,7 +50,7 @@
     <div class="stage-curtain__topbar">
       <div class="stage-curtain__brand-pill">
         <span class="live-pulse-dot" aria-hidden="true"></span>
-        <span>PRE-SHOW LIVE &bull; IN ATTESA DELL'INIZIO</span>
+        <span>PRE-SHOW &bull; ARCHIVIO AWARDS 2026</span>
       </div>
       <button
         type="button"
@@ -254,7 +101,6 @@
                 </defs>
 
                 <g class="pizza-hg__spinner">
-                  <!-- Glass silhouette -->
                   <path
                     d="M38 20 L102 20 C102 51 75 70 73 82 C75 94 102 113 102 144 L38 144 C38 113 65 94 67 82 C65 70 38 51 38 20 Z"
                     fill="url(#hgGlassFill)"
@@ -262,14 +108,12 @@
                     stroke-width="2"
                   />
 
-                  <!-- Top Pizza Slice (drains downward into waist) -->
                   <g clip-path="url(#hgTopClip)">
                     <g class="pizza-hg__top-fill">
                       <path d="M38 20 L102 20 L70 81 Z" fill="#FF5B3D" />
                       <path d="M41 26 L99 26 L70 79 Z" fill="#FFC93C" opacity="0.9" />
                       <path d="M38 20 L102 20 L98 29 L42 29 Z" fill="#E59A38" />
                       <rect x="38" y="20" width="64" height="3" fill="#FFD670" />
-                      <!-- Pixel pepperoni & neon cheese highlights -->
                       <rect x="56" y="37" width="6" height="6" fill="#131020" />
                       <rect x="58" y="39" width="2" height="2" fill="#35E6C9" />
                       <rect x="75" y="42" width="6" height="6" fill="#131020" />
@@ -279,14 +123,12 @@
                     </g>
                   </g>
 
-                  <!-- Bottom Pizza Slice (fills upward from crust) -->
                   <g clip-path="url(#hgBottomClip)">
                     <g class="pizza-hg__bottom-fill">
                       <path d="M102 144 L38 144 L70 83 Z" fill="#FF5B3D" />
                       <path d="M99 138 L41 138 L70 85 Z" fill="#FFC93C" opacity="0.9" />
                       <path d="M102 144 L38 144 L42 135 L98 135 Z" fill="#E59A38" />
                       <rect x="38" y="141" width="64" height="3" fill="#FFD670" />
-                      <!-- Exact 180-deg symmetric pixel pepperoni -->
                       <rect x="78" y="121" width="6" height="6" fill="#131020" />
                       <rect x="80" y="123" width="2" height="2" fill="#35E6C9" />
                       <rect x="59" y="116" width="6" height="6" fill="#131020" />
@@ -295,7 +137,6 @@
                       <rect x="69.2" y="103.2" width="1.8" height="1.8" fill="#35E6C9" />
                     </g>
 
-                    <!-- Falling melted cheese / pixel crumb stream through center waist -->
                     <g class="pizza-hg__stream">
                       <rect x="69" y="83" width="2" height="54" fill="#FFC93C" opacity="0.72" />
                       <rect class="pizza-hg__drop pizza-hg__drop--1" x="68" y="84" width="4" height="4" fill="#FFD670" />
@@ -304,11 +145,9 @@
                     </g>
                   </g>
 
-                  <!-- Glass highlight & waist glint -->
                   <path d="M46 28 C47 47 58 63 66 76" stroke="rgba(255, 255, 255, 0.28)" stroke-width="2" stroke-linecap="round" />
                   <path d="M46 136 C47 117 58 101 66 88" stroke="rgba(255, 255, 255, 0.18)" stroke-width="2" stroke-linecap="round" />
 
-                  <!-- Side pillars & symmetric gold caps -->
                   <rect x="33" y="20" width="3" height="124" rx="1.5" fill="rgba(229, 184, 92, 0.45)" />
                   <rect x="104" y="20" width="3" height="124" rx="1.5" fill="rgba(229, 184, 92, 0.45)" />
                   <rect x="26" y="10" width="88" height="10" rx="5" fill="url(#hgFrameGold)" />
@@ -320,7 +159,7 @@
             </div>
 
             <div class="preshow-info__kicker">
-              <span class="curtain-eyebrow">COMMUNITY EDITION &bull; LIVE DA CIRO</span>
+              <span class="curtain-eyebrow">COMMUNITY EDITION &bull; ARCHIVIO DIGITALE</span>
               <span class="preshow-info__clip-badge">SIGLA CARTOON PRE-SHOW</span>
             </div>
           </div>
@@ -331,22 +170,19 @@
           </h2>
 
           <p class="curtain-subtitle preshow-subtitle">
-            La cerimonia sta per iniziare. Mettiti comodo: tra poco sveleremo i vincitori delle 19 categorie scelti dalla community.
+            L'evento live si &egrave; concluso! Goditi la sigla introduttiva oppure saltala per assistere subito alla premiazione digitale presentata da Pizzino.
           </p>
 
           <div class="curtain-waiting-ticker preshow-ticker" aria-hidden="true">
             <div class="curtain-waiting-ticker__bar"></div>
-            <span>IN ATTESA DELL'INIZIO &bull; 19 CATEGORIE UFFICIALI &bull; PREMIAZIONE 2026</span>
+            <span>INTRO PRE-SHOW &bull; RIPRODUZIONE SINGOLA &bull; 19 CATEGORIE</span>
           </div>
 
           <div class="curtain-actions preshow-actions">
-            <button type="button" class="btn btn--gold btn--curtain-play" id="introPlayBtn">
-              <span class="curtain-play-icon" aria-hidden="true">&#9654;</span>
-              <span>PLAY &bull; AVVIA LO SHOW</span>
+            <button type="button" class="btn btn--gold btn--curtain-play" id="introSkipBtn">
+              <span aria-hidden="true">&#9197;</span>
+              <span>SALTA INTRO &bull; VAI AI PREMI</span>
             </button>
-            <a href="./vota.html" class="btn btn--outline">
-              &#9733; Vota ora
-            </a>
           </div>
 
           <button type="button" class="curtain-audio-pill" id="introAudioBtn">
@@ -366,37 +202,13 @@
                 <span class="preshow-clip__tag">CLIP ANIMATA</span>
                 <span class="preshow-clip__scene" id="introClipSceneBadge">01 &bull; Accensione Arcade</span>
               </div>
-              <div class="preshow-clip__controls">
-                <button
-                  type="button"
-                  class="preshow-clip__ctrl-btn is-active"
-                  id="introClipCaptionsBtn"
-                  aria-pressed="true"
-                  title="Mostra o nascondi i testi della canzone"
-                >CC</button>
-                <button
-                  type="button"
-                  class="preshow-clip__ctrl-btn"
-                  id="introClipRestartBtn"
-                  aria-label="Ricomincia la clip dall'inizio"
-                  title="Ricomincia clip da 0:00"
-                >&#8634;</button>
-                <button
-                  type="button"
-                  class="preshow-clip__ctrl-btn"
-                  id="introClipExpandBtn"
-                  aria-pressed="false"
-                  aria-label="Ingrandisci la clip"
-                  title="Modalità Cinema"
-                >&#x26F6;</button>
-              </div>
             </div>
 
             <div class="preshow-clip__viewport" id="introClipViewport">
               <canvas
                 class="preshow-clip__canvas"
                 id="introClipCanvas"
-                aria-label="Cartone animato elementare che racconta la canzone pre-show dei PizzArcade Awards"
+                aria-label="Cartone animato che racconta la canzone pre-show dei PizzArcade Awards"
               ></canvas>
 
               <button
@@ -411,16 +223,9 @@
             </div>
 
             <div class="preshow-clip__footer">
-              <input
-                type="range"
-                class="preshow-clip__scrubber"
-                id="introClipScrubber"
-                min="0"
-                max="168"
-                step="0.5"
-                value="0"
-                aria-label="Avanzamento clip animata pre-show"
-              />
+              <div class="preshow-clip__progress" aria-hidden="true">
+                <div class="preshow-clip__progress-fill" id="introClipProgressFill"></div>
+              </div>
               <span class="preshow-clip__time" id="introClipTimeText">0:00 / 2:48</span>
             </div>
           </div>
@@ -453,7 +258,7 @@
   </div>
 
   <!-- Top bar -->
-  <header class="site-header" id="siteHeader" hidden>
+  <header class="site-header" id="siteHeader">
     <div class="container site-header__inner">
       <div class="brand-lockup">
         <a
@@ -490,21 +295,7 @@
         <span class="brand-event-tag">AWARDS 2026</span>
       </div>
 
-      <nav class="header-actions" aria-label="Azioni e controlli show">
-        <button
-          type="button"
-          class="btn btn--show"
-          id="showToggleBtn"
-          aria-pressed="false"
-          title="Avvia o metti in pausa la base musicale dello show"
-        >
-          <span class="eq-bars" aria-hidden="true">
-            <span></span><span></span><span></span>
-          </span>
-          <span class="show-btn__icon" aria-hidden="true">&#9654;</span>
-          <span class="show-btn__label">Avvia Show</span>
-        </button>
-
+      <nav class="header-actions" aria-label="Controlli archivio show">
         <button
           type="button"
           class="btn btn--ghost btn--icon"
@@ -530,26 +321,15 @@
           <span id="revealCountText">0 / 19 SVELATE</span>
         </div>
 
-        <button
-          type="button"
-          class="btn btn--conclude"
-          id="headerConcludeBtn"
-          hidden
-          title="Concludi l'evento e avvia la schermata post-show"
-        >
-          <span aria-hidden="true">&#9733;</span>
-          <span>Concludi evento</span>
+        <button type="button" class="btn btn--gold" id="replayShowBtn" hidden>
+          <span aria-hidden="true">&#9654;</span>
+          <span>Rivedi lo Show</span>
         </button>
 
-        <button type="button" class="btn btn--ghost" id="revealAllBtn" title="Gira tutte le card">
-          Svela tutte
-        </button>
-        <button type="button" class="btn btn--ghost" id="resetAllBtn" title="Copri di nuovo tutte le card">
-          Reset
-        </button>
-        <a class="btn btn--gold" href="./vota.html" title="Vai alla pagina per votare tutte le 19 categorie">
-          &#9733; Vota
+        <a class="btn btn--ghost" href="./vincitori.html">
+          &#9733; Tutti i Vincitori
         </a>
+
         <a
           class="btn btn--outline"
           id="articleLink"
@@ -563,7 +343,7 @@
     </div>
   </header>
 
-  <main id="mainContent" hidden>
+  <main id="mainContent">
     <!-- Hero Showcase -->
     <section class="hero">
       <div class="container hero__grid">
@@ -573,10 +353,7 @@
               <svg class="eyebrow__wing" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" />
               </svg>
-              COMMUNITY EDITION 2026
-            </span>
-            <span class="demo-pill" id="demoPill" hidden>
-              MODALITÀ ANTEPRIMA • DATI DEMO
+              COMMUNITY EDITION 2026 &bull; ARCHIVIO
             </span>
           </div>
 
@@ -586,19 +363,19 @@
           </h1>
 
           <div class="hero__cta-row">
-            <button type="button" class="btn btn--gold" id="heroShowBtn">
+            <button type="button" class="btn btn--gold" id="replayShowHeroBtn" hidden>
               <span aria-hidden="true">&#9654;</span>
-              <span class="hero-show-btn__label">Avvia lo Show</span>
+              <span>Rivedi lo Show</span>
             </button>
-            <a href="./vota.html" class="btn btn--outline">
-              &#9733; Vota ora
+            <a href="./vincitori.html" class="btn btn--outline">
+              &#9733; Pagina Vincitori
             </a>
             <a href="#categorie" class="btn btn--ghost">
               Vai alle 19 categorie
               <span aria-hidden="true">&darr;</span>
             </a>
             <span class="hero__meta-note" id="announcementNote">
-              Risultati scelti dalla community • Live da Ciro
+              Risultati ufficiali della community &bull; Edizione Digitale con Pizzino
             </span>
           </div>
         </div>
@@ -608,7 +385,7 @@
             <div class="hero-poster__frame">
               <img
                 src="./assets/pizzarcade-logo.jpeg"
-                alt="Pizzarcade Awards 2026 — Decidiamo noi chi vince! Il Gioco dell'Anno (GOTY)"
+                alt="Pizzarcade Awards 2026 — I Vincitori Ufficiali della Community"
                 class="hero-poster__img"
               />
             </div>
@@ -629,8 +406,8 @@
             <span class="section-kicker">VERDETTI &amp; VOTI</span>
             <h2 class="section-title" id="categoriesHeading">TUTTE LE CATEGORIE</h2>
           </div>
-          <p class="section-hint">
-            Clicca un quadratino per girare la card e aprire il vincitore a schermo intero.
+          <p class="section-hint" id="categoriesHint">
+            Pizzino presenta i vincitori di tutte le 19 categorie in edizione digitale.
           </p>
         </div>
 
@@ -638,32 +415,14 @@
           <!-- Populated dynamically from ./data/winners.json -->
         </div>
 
-        <div class="finale-banner" id="concludeEventBanner" hidden>
-          <div class="finale-banner__text">
-            <span class="finale-banner__kicker">&#9733; GIOCO DELL'ANNO SVELATO</span>
-            <h3 class="finale-banner__title">Gran Finale dei PizzArcade Awards 2026</h3>
-            <p class="finale-banner__desc">
-              Tutti i riflettori sul vincitore assoluto. Quando sei pronto, chiudi la diretta con la schermata e il tema Post-Show.
-            </p>
-          </div>
-          <button type="button" class="btn btn--conclude btn--conclude-lg" id="bannerConcludeBtn">
-            <span aria-hidden="true">&#9733;</span>
-            <span>Concludi Evento</span>
-          </button>
-        </div>
-
         <div class="load-error" id="loadError" hidden>
-          <p id="loadErrorText">Impossibile caricare <code>data/winners.json</code>. Se stai aprendo il file in locale via <code>file://</code>, avvia un piccolo server statico (es. <code>npx serve</code>) oppure seleziona il file JSON manualmente.</p>
-          <div class="load-error__actions">
-            <button type="button" class="btn btn--outline" id="manualJsonBtn">Carica data/winners.json</button>
-            <input type="file" id="manualJsonInput" accept=".json,application/json" hidden />
-          </div>
+          <p id="loadErrorText">Impossibile caricare <code>data/winners.json</code>. Avvia un server statico locale (es. <code>npx serve</code>) per consultare i risultati.</p>
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer" id="siteFooter" hidden>
+  <footer class="site-footer" id="siteFooter">
     <div class="container site-footer__inner">
       <div class="site-footer__brand">
         <img src="./assets/mondopizza.png" alt="Pixel Pizza PizzArcade" width="28" height="28" />
@@ -722,16 +481,14 @@
           type="button"
           class="winner-modal__close"
           id="modalCloseBtn"
-          aria-label="Chiudi e torna alle card"
+          aria-label="Chiudi e torna ai risultati"
         >
           <span aria-hidden="true">&times;</span>
         </button>
       </div>
 
       <div class="winner-modal__stage">
-        <div class="winner-modal__media" id="modalMedia">
-          <!-- Populated dynamically with winner image or bespoke emblem -->
-        </div>
+        <div class="winner-modal__media" id="modalMedia"></div>
 
         <div class="winner-modal__details">
           <div class="winner-modal__cat-header">
@@ -771,18 +528,7 @@
 
           <div class="winner-modal__footer-actions">
             <button type="button" class="btn btn--gold" id="modalBackBtn">
-              &larr; Torna alle categorie
-            </button>
-            <button type="button" class="btn btn--conclude" id="modalConcludeBtn" hidden>
-              <span aria-hidden="true">&#9733;</span>
-              <span>Concludi evento &rarr;</span>
-            </button>
-            <button type="button" class="btn btn--gold" id="modalSkipSuspenseBtn" hidden>
-              Svela ora &rarr;
-            </button>
-            <button type="button" class="btn btn--ghost" id="modalReplayAudioBtn">
-              <span aria-hidden="true">&#9834;</span>
-              Riascolta tema
+              &larr; Torna ai risultati
             </button>
             <span class="winner-modal__esc-hint">Premi <kbd>ESC</kbd> per chiudere</span>
           </div>
@@ -791,7 +537,7 @@
     </div>
   </div>
 
-  <!-- Post-Show Outro Curtain (Launched by Concludi Evento after GOTY reveal) -->
+  <!-- Post-Show Outro Curtain -->
   <div
     class="stage-curtain stage-curtain--outro"
     id="outroOverlay"
@@ -855,51 +601,31 @@
                   </linearGradient>
                 </defs>
 
-                <!-- Subtle ground glow shadow -->
                 <ellipse cx="105" cy="138" rx="76" ry="11" fill="#000000" opacity="0.45" />
-
-                <!-- Open top lid (tilted back) -->
                 <path d="M52 16 L158 16 L174 68 L36 68 Z" fill="url(#boxLidGrad)" stroke="#FFD670" stroke-opacity="0.48" stroke-width="1.5" />
-                <!-- Lid top side flaps -->
                 <path d="M52 16 L46 24 L32 66 L36 68 Z" fill="#9E6229" />
                 <path d="M158 16 L164 24 L178 66 L174 68 Z" fill="#9E6229" />
-                <!-- Lid inside stamp panel -->
                 <path d="M58 22 L152 22 L164 62 L46 62 Z" fill="#C98D4B" stroke="#8C531E" stroke-opacity="0.45" stroke-width="1" />
-                <!-- PizzArcade triangular stamp inside lid -->
                 <path d="M105 29 L123 53 A 26 26 0 0 1 87 53 Z" fill="#FF5B3D" opacity="0.82" />
                 <path d="M105 34 L118 51 A 20 20 0 0 1 92 51 Z" fill="#FFC93C" opacity="0.72" />
                 <rect x="102" y="40" width="4" height="4" fill="#131020" opacity="0.75" />
                 <rect x="97" y="47" width="4" height="4" fill="#131020" opacity="0.75" />
                 <rect x="108" y="47" width="4" height="4" fill="#131020" opacity="0.75" />
-
-                <!-- Hinge crease -->
                 <path d="M36 68 L174 68" stroke="#6E3F14" stroke-width="2.5" />
-
-                <!-- Bottom open tray outer rim & interior -->
                 <path d="M36 68 L174 68 L192 122 L18 122 Z" fill="#BF803F" stroke="#FFD670" stroke-opacity="0.45" stroke-width="1.5" />
-                <!-- Empty greaseproof paper lining inside tray -->
                 <path d="M43 73 L167 73 L180 116 L30 116 Z" fill="url(#boxPaperGrad)" />
-                <!-- Corner box crease lines -->
                 <path d="M43 73 L53 84 M167 73 L157 84 M30 116 L44 106 M180 116 L166 106" stroke="#C49A64" stroke-width="1.2" opacity="0.65" />
-
-                <!-- Residual warm pizza ring mark (proving pizza was eaten!) -->
                 <ellipse cx="105" cy="95" rx="44" ry="14" fill="#D98B3A" opacity="0.16" />
                 <ellipse cx="105" cy="95" rx="34" ry="10.5" stroke="#D97A2B" stroke-opacity="0.28" stroke-width="1.5" stroke-dasharray="5 4" />
-
-                <!-- Tiny leftover crumbs & arcade pixel specks in empty tray -->
                 <rect x="86" y="92" width="4" height="3" rx="0.8" fill="#C97F33" />
                 <rect x="115" y="99" width="5" height="3" rx="0.8" fill="#B56A24" />
                 <rect x="99" y="88" width="3" height="3" rx="0.8" fill="#FF5B3D" opacity="0.85" />
                 <rect x="124" y="91" width="3" height="2.5" rx="0.8" fill="#D9943B" />
                 <rect x="76" y="100" width="3.5" height="2.5" rx="0.8" fill="#C97F33" />
                 <rect x="106" y="102" width="2.5" height="2.5" fill="#35E6C9" opacity="0.7" />
-
-                <!-- Front box wall & folded tuck tabs -->
                 <path d="M18 122 L192 122 L188 137 L22 137 Z" fill="#9E6229" stroke="#6E3F14" stroke-width="1.2" />
                 <path d="M84 122 L126 122 L122 130 L88 130 Z" fill="#7D4A1B" />
                 <rect x="26" y="124" width="158" height="2" fill="#FFD670" opacity="0.22" />
-
-                <!-- Floating "pizza finished" golden star twinkles -->
                 <path class="pizza-box-empty__spark pizza-box-empty__spark--1" d="M28 52 L30 57 L35 59 L30 61 L28 66 L26 61 L21 59 L26 57 Z" fill="#FFD670" />
                 <path class="pizza-box-empty__spark pizza-box-empty__spark--2" d="M182 44 L183.8 48.2 L188 50 L183.8 51.8 L182 56 L180.2 51.8 L176 50 L180.2 48.2 Z" fill="#35E6C9" />
                 <path class="pizza-box-empty__spark pizza-box-empty__spark--3" d="M174 84 L175.5 87.5 L179 89 L175.5 90.5 L174 94 L172.5 90.5 L169 89 L172.5 87.5 Z" fill="#FF5B3D" />
@@ -938,12 +664,15 @@
           </section>
 
           <p class="curtain-subtitle preshow-subtitle">
-            La pizza è finita e i verdetti sono serviti! Ora passiamo la linea a Geoff... solo per i trailer!
+            La pizza &egrave; finita e i verdetti sono serviti! Ora puoi consultare liberamente tutti i risultati.
           </p>
 
           <div class="curtain-actions curtain-actions--outro preshow-actions">
+            <a class="btn btn--gold" href="./vincitori.html">
+              &#9733; Tutti i Vincitori
+            </a>
             <button type="button" class="btn btn--ghost" id="outroBackBtn">
-              &larr; Torna ai risultati
+              &larr; Consulta le card
             </button>
             <a
               class="btn btn--outline"
@@ -973,30 +702,6 @@
                 <span class="preshow-clip__tag">CLIP FINALE</span>
                 <span class="preshow-clip__scene" id="outroClipSceneBadge">01 &bull; Level Complete!</span>
               </div>
-              <div class="preshow-clip__controls">
-                <button
-                  type="button"
-                  class="preshow-clip__ctrl-btn is-active"
-                  id="outroClipCaptionsBtn"
-                  aria-pressed="true"
-                  title="Mostra o nascondi i testi della canzone"
-                >CC</button>
-                <button
-                  type="button"
-                  class="preshow-clip__ctrl-btn"
-                  id="outroClipRestartBtn"
-                  aria-label="Ricomincia la clip dall'inizio"
-                  title="Ricomincia clip da 0:00"
-                >&#8634;</button>
-                <button
-                  type="button"
-                  class="preshow-clip__ctrl-btn"
-                  id="outroClipExpandBtn"
-                  aria-pressed="false"
-                  aria-label="Ingrandisci la clip"
-                  title="Modalità Cinema"
-                >&#x26F6;</button>
-              </div>
             </div>
 
             <div class="preshow-clip__viewport" id="outroClipViewport">
@@ -1018,16 +723,9 @@
             </div>
 
             <div class="preshow-clip__footer">
-              <input
-                type="range"
-                class="preshow-clip__scrubber"
-                id="outroClipScrubber"
-                min="0"
-                max="158"
-                step="0.5"
-                value="0"
-                aria-label="Avanzamento clip animata post-show"
-              />
+              <div class="preshow-clip__progress" aria-hidden="true">
+                <div class="preshow-clip__progress-fill" id="outroClipProgressFill"></div>
+              </div>
               <span class="preshow-clip__time" id="outroClipTimeText">0:00 / 2:38</span>
             </div>
           </div>

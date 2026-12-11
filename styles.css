@@ -629,6 +629,26 @@ footer {
   perspective: 1200px;
 }
 
+.cards-grid.is-presenting .award-card {
+  cursor: default;
+}
+
+.cards-grid.is-presenting .award-card:not(.is-flipped):hover .award-card__face--front {
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+}
+
+.cards-grid.is-presenting .award-card.is-flipped:hover .award-card__face--back {
+  border-color: var(--gold);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.55),
+    0 0 22px rgba(229, 184, 92, 0.22);
+}
+
+.cards-grid.is-presenting .award-card__expand {
+  display: none;
+}
+
 .award-card {
   position: relative;
   display: block;
@@ -995,6 +1015,15 @@ footer {
 
 .winner-modal.is-open {
   opacity: 1;
+}
+
+.winner-modal.is-presenting .winner-modal__backdrop {
+  pointer-events: none;
+}
+
+.winner-modal.is-presenting .winner-modal__close,
+.winner-modal.is-presenting .winner-modal__footer-actions {
+  display: none;
 }
 
 .winner-modal__backdrop {
@@ -2027,27 +2056,21 @@ footer {
   padding: 0 4px;
 }
 
-.preshow-clip__scrubber {
+.preshow-clip__progress {
   flex: 1;
   min-width: 0;
   height: 6px;
-  appearance: none;
-  -webkit-appearance: none;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
-  accent-color: var(--gold-bright);
-  cursor: pointer;
+  overflow: hidden;
 }
 
-.preshow-clip__scrubber::-webkit-slider-thumb {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--gold-bright);
-  border: 2px solid #130D22;
-  box-shadow: 0 0 8px rgba(255, 214, 112, 0.7);
+.preshow-clip__progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--pa-coral), var(--gold-bright), var(--pa-cyan));
+  transition: width 0.2s linear;
 }
 
 .preshow-clip__time {
@@ -3589,7 +3612,7 @@ footer {
 }
 
 /* ==========================================================================
-   INTERACTIVE PIZZINO COMPANION
+   AUTOMATED PIZZINO PRESENTER LAYER
    ========================================================================== */
 
 .pizzino-stage {
@@ -3605,41 +3628,218 @@ footer {
   z-index: 1250;
 }
 
-.pizzino-hitbox {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 1121;
+/* ==========================================================================
+   DEDICATED WINNERS BY CATEGORY PAGE (vincitori.html)
+   ========================================================================== */
+
+.winners-main {
+  padding: 40px 0 72px;
+}
+
+.winners-hero {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 28px;
+  align-items: center;
+  padding-bottom: 34px;
+  margin-bottom: 34px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.winners-hero__title {
+  margin: 12px 0 14px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.winners-hero__subtitle {
+  margin: 0 0 20px;
+  max-width: 56ch;
+  font-size: 1.08rem;
+  color: var(--text-muted);
+}
+
+.winners-goty-card {
   margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  pointer-events: auto;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  -webkit-tap-highlight-color: transparent;
-  cursor: grab;
-  appearance: none;
+  width: 100%;
+  max-width: 560px;
 }
 
-.pizzino-hitbox.is-outro {
-  z-index: 1251;
+.winners-podium {
+  width: 100%;
+  margin: 0;
 }
 
-.pizzino-hitbox.is-grabbed {
-  cursor: grabbing;
+.winners-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
 }
 
-.pizzino-hitbox:focus {
-  outline: none;
+.winner-row-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px;
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(155deg, rgba(28, 22, 46, 0.95) 0%, rgba(16, 13, 27, 0.98) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
 }
 
-.pizzino-hitbox:focus-visible {
-  outline: 2px dashed rgba(255, 214, 112, 0.75);
-  outline-offset: 4px;
+.winner-row-card--goty {
+  grid-column: 1 / -1;
+  background:
+    radial-gradient(ellipse 70% 100% at 88% 30%, rgba(255, 91, 61, 0.16), transparent 65%),
+    radial-gradient(ellipse 65% 100% at 12% 20%, rgba(255, 214, 112, 0.18), transparent 65%),
+    linear-gradient(155deg, rgba(46, 33, 24, 0.92) 0%, rgba(18, 14, 30, 0.98) 100%);
+  border-color: rgba(255, 214, 112, 0.52);
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.56),
+    0 0 32px rgba(229, 184, 92, 0.16);
+}
+
+.winner-row-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.winner-row-card__badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.winner-row-card__badges .award-card__goty-tag {
+  margin-bottom: 0;
+}
+
+.winner-row-card__num {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.96rem;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+}
+
+.winner-row-card__cat-it {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.45rem;
+  line-height: 1.04;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--text-primary);
+}
+
+.winner-row-card__cat-en {
+  margin: 3px 0 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.86rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.winner-row-card__icon {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(229, 184, 92, 0.28);
+  color: var(--gold-bright);
+}
+
+.winner-row-card__body {
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  background: rgba(9, 7, 17, 0.56);
+  border: 1px solid rgba(229, 184, 92, 0.25);
+}
+
+.winner-row-card--goty .winner-row-card__body {
+  border-color: rgba(255, 214, 112, 0.5);
+}
+
+.winner-row-card__ribbon {
+  display: inline-block;
+  margin-bottom: 4px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.78rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+}
+
+.winner-row-card__winner {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.45rem, 2.5vw, 1.95rem);
+  line-height: 1.05;
+  text-transform: uppercase;
+  color: #FFFFFF;
+}
+
+.winner-row-card--goty .winner-row-card__winner {
+  font-size: clamp(1.8rem, 3.2vw, 2.5rem);
+}
+
+.winner-row-card__votes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.winner-row-card__votes-count {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.92rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pa-cyan);
+}
+
+.winner-row-card__track {
+  height: 7px;
+}
+
+.winner-row-card__nominees-label {
+  display: block;
+  margin-bottom: 7px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+@media (max-width: 960px) {
+  .winners-hero {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+
+  .winners-list {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ==========================================================================

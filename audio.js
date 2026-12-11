@@ -91,6 +91,7 @@ function resolveAudioUrl(url) {
     this.introBlocked = false;
     this.outroBlocked = false;
     this.onStateChange = null;
+    this.onIntroEnded = null;
     this.suspenseBus = null;
     this.suspenseOscs = [];
     this.unduckTimer = null;
@@ -98,6 +99,10 @@ function resolveAudioUrl(url) {
 
   setStateChangeHandler(callback) {
     this.onStateChange = typeof callback === 'function' ? callback : null;
+  }
+
+  setIntroEndedHandler(callback) {
+    this.onIntroEnded = typeof callback === 'function' ? callback : null;
   }
 
   notifyStateChange() {
@@ -345,7 +350,7 @@ function resolveAudioUrl(url) {
         audio.pause();
       }
       audio = new Audio(resolvedUrl);
-      audio.loop = true;
+      audio.loop = false;
       audio.preload = 'auto';
       audio.volume = 0.72;
       audio.muted = this.isMuted;
@@ -355,6 +360,13 @@ function resolveAudioUrl(url) {
           const seekTarget = this.pendingIntroSeek;
           this.pendingIntroSeek = null;
           this.seekIntro(seekTarget);
+        }
+      });
+      audio.addEventListener('ended', () => {
+        if (this.isIntroActive && this.activeIntroAudio === audio) {
+          this.isIntroActive = false;
+          this.notifyStateChange();
+          this.onIntroEnded?.();
         }
       });
       this.activeIntroAudio = audio;
